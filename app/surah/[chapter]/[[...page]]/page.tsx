@@ -8,24 +8,15 @@ import { RECITER } from "@/components/VerseCard";
 import { ReviewToggle } from "@/components/ReviewToggle";
 import { DensityControl } from "@/components/ReadingPrefs";
 import { TranslationToggle } from "@/components/TranslationToggle";
-import { suggestSimilar } from "@/lib/compare/compare";
-import { chapterOr404, servedChapters } from "@/lib/data";
-import { getAudioBlock, getChapterTranslation, getVerse, getVerseBlock, getVerses } from "@/lib/cached";
+import { chapterOr404 } from "@/lib/data";
+import { getAudioBlock, getChapterTranslation, getVerse, getVerseBlock, similarInSurah } from "@/lib/cached";
 import { VERSE_BLOCK } from "@/lib/qf/content";
 
-export const revalidate = 86400;
-export const dynamicParams = false;
+// Rendered per request from the age-limited content cache (lib/cached.ts), so
+// no stored HTML can outlive the 6-day content limit.
+export const dynamic = "force-dynamic";
 
 type Params = { chapter: string; page?: string[] };
-
-export async function generateStaticParams(): Promise<Params[]> {
-  const out: Params[] = [];
-  for (const c of await servedChapters()) {
-    out.push({ chapter: String(c.id), page: [] });
-    for (let p = 2; p <= Math.ceil(c.verses / VERSE_BLOCK); p++) out.push({ chapter: String(c.id), page: [String(p)] });
-  }
-  return out;
-}
 
 function parsePage(page: string[] | undefined): number {
   if (!page || page.length === 0) return 1;
@@ -49,16 +40,14 @@ export default async function SurahPage({ params }: { params: Promise<Params> })
   if (p < 1 || p > pages) notFound();
 
   // All cached and shared with other routes: the surah's verse blocks, its translation, one audio block.
-  const [verses, translation, audio, whole, opening] = await Promise.all([
+  const [verses, translation, audio, similar, opening] = await Promise.all([
     getVerseBlock(chapter.id, p),
     getChapterTranslation(chapter.id),
     getAudioBlock(chapter.id, p).catch(() => ({}) as Record<string, string>),
-    getVerses(chapter.id, 1, chapter.verses),
+    similarInSurah(chapter.id, chapter.verses),
     // The basmala before a surah is shown from the API's own text of 1:1, never typed.
     p === 1 && chapter.bismillahPre ? getVerse(1, 1) : Promise.resolve(null),
   ]);
-  // Look-alikes within the surah, computed now from data already held.
-  const similar = new Map(verses.map((v) => [v.key, suggestSimilar(v, whole, { limit: 1 })[0]]));
   const from = verses[0]?.n ?? 1;
   const to = verses[verses.length - 1]?.n ?? from;
   const href = (n: number) => (n === 1 ? `/surah/${chapter.id}` : `/surah/${chapter.id}/${n}`);
@@ -104,7 +93,7 @@ export default async function SurahPage({ params }: { params: Promise<Params> })
 
       <ol className="verses" aria-label={`${chapter.name}, āyāt ${from} to ${to}`}>
         {verses.map((v) => {
-          const s = similar.get(v.key);
+          const s = similar[v.key];
           return (
             <li key={v.key} className="verse" id={`v${v.n}`}>
               <div className="verse-bar">

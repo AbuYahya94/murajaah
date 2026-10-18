@@ -8,8 +8,8 @@ const MAX_KEYS = 30;
 /**
  * GET /api/verses?keys=2:48,2:123
  * Compact verse data for the review list. Served from the same cached chapter
- * blocks as the reader; responses are cacheable by browsers and CDNs for less
- * than the 7-day limit in QF's Developer Terms.
+ * blocks as the reader. Content is at most 6 days old (lib/cached.ts) and this
+ * response may be cached for at most 1 hour more.
  */
 export async function GET(req: NextRequest) {
   const raw = (req.nextUrl.searchParams.get("keys") ?? "").split(",").filter(Boolean);
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
     );
     return NextResponse.json(
       { verses },
-      { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400" } },
+      { headers: { "Cache-Control": "public, max-age=3600, s-maxage=3600" } },
     );
   } catch (err) {
     const status = err instanceof QfError && err.status === 429 ? 503 : 502;

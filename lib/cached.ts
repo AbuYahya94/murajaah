@@ -1,44 +1,42 @@
 import "server-only";
-import { unstable_cache } from "next/cache";
+import { ContentCache } from "./content-cache";
+import { suggestSimilar, type Suggestion } from "./compare/compare";
 import * as qf from "./qf/content";
 import type { Verse } from "./types";
 
 /**
- * The app's only route to content.
+ * The app's only route to content: single-request API functions behind one
+ * per-process ContentCache.
  *
- * - Each upstream request is cached in the Next data cache, keyed by route and
- *   parameters (never by access token), for one day.
- * - Concurrent misses for the same key share one in-flight request, so a
- *   burst of readers (or one page asking for three āyāt of the same block)
- *   costs one upstream call, not one per caller.
+ * Retention (QF Developer Terms: no caching beyond one week):
+ * - refreshed in the background after 1 day;
+ * - hard limit 6 days: older items are purged and never served; if the API
+ *   cannot be reached by then, pages fail with a friendly error;
+ * - pages that show content are rendered per request (no stored HTML), and
+ *   the only HTTP-cacheable content responses allow at most 1 hour.
+ * So no content shown to a user is older than 6 days + 1 hour.
  *
- * Everything else composes these, so the reader, comparisons and the review
- * list share entries: a block fetched for one screen is free for the next.
+ * Cache keys name the schema version, the API environment and base URL, the
+ * resource and its parameters; never an access token.
  */
-const opts = { revalidate: qf.REVALIDATE_SECONDS, tags: ["qf-content"] };
+export const REFRESH_AFTER_MS = 24 * 3600 * 1000;
+export const MAX_AGE_MS = 6 * 24 * 3600 * 1000;
+/** Bump when the shape of cached values changes. */
+const SCHEMA = 2;
 
-const inflight = new Map<string, Promise<unknown>>();
-function shared<A extends unknown[], R>(name: string, fn: (...args: A) => Promise<R>): (...args: A) => Promise<R> {
-  // unstable_cache folds cb.toString() into its key, and the same source is
-  // minified differently in page and route-handler bundles, so those would
-  // never share entries. A stable toString makes the key route + params only.
-  const cb = Object.assign((...args: A) => fn(...args), { toString: () => `qf:${name}` });
-  const cached = unstable_cache(cb, ["qf", name, "v1"], opts);
-  return (...args: A) => {
-    const key = `${name}:${JSON.stringify(args)}`;
-    let p = inflight.get(key) as Promise<R> | undefined;
-    if (!p) {
-      p = cached(...args).finally(() => inflight.delete(key));
-      inflight.set(key, p);
-    }
-    return p;
-  };
+const GLOBAL = Symbol.for("murajaah.contentCache");
+type G = typeof globalThis & { [GLOBAL]?: ContentCache };
+const cache = ((globalThis as G)[GLOBAL] ??= new ContentCache({ refreshAfterMs: REFRESH_AFTER_MS, maxAgeMs: MAX_AGE_MS, maxEntries: 500 }));
+
+function keyFor(resource: string, params: Array<string | number>): string {
+  const c = qf.qf().config;
+  return `v${SCHEMA}|${c.mode}|${c.contentBase}|${resource}|${params.join(",")}`;
 }
 
-export const getChapters = shared("chapters", () => qf.getChapters());
-export const getVerseBlock = shared("verse-block", (chapter: number, block: number) => qf.getVerseBlock(chapter, block));
-export const getAudioBlock = shared("audio-block", (chapter: number, block: number) => qf.getAudioBlock(chapter, block));
-export const getChapterTranslation = shared("translation", (chapter: number) => qf.getChapterTranslation(chapter));
+export const getChapters = () => cache.get(keyFor("chapters", []), () => qf.getChapters());
+export const getVerseBlock = (chapter: number, block: number) => cache.get(keyFor("verse-block", [chapter, block]), () => qf.getVerseBlock(chapter, block));
+export const getAudioBlock = (chapter: number, block: number) => cache.get(keyFor("audio-block", [chapter, block]), () => qf.getAudioBlock(chapter, block));
+export const getChapterTranslation = (chapter: number) => cache.get(keyFor("translation", [chapter]), () => qf.getChapterTranslation(chapter));
 
 export function getVerses(chapter: number, from: number, to: number): Promise<Verse[]> {
   return qf.versesFrom(getVerseBlock, chapter, from, to);
@@ -46,4 +44,19 @@ export function getVerses(chapter: number, from: number, to: number): Promise<Ve
 
 export async function getVerse(chapter: number, verse: number): Promise<Verse | null> {
   return (await getVerses(chapter, verse, verse))[0] ?? null;
+}
+
+/**
+ * Best look-alike for every āyah of a surah, computed from the cached text and
+ * memoized with the same age limit (it holds only verse keys).
+ */
+export function similarInSurah(chapter: number, verses: number): Promise<Record<string, Suggestion | undefined>> {
+  return cache.get(keyFor("similar", [chapter]), async () => {
+    const all = await getVerses(chapter, 1, verses);
+    return Object.fromEntries(all.map((v) => [v.key, suggestSimilar(v, all, { limit: 1 })[0]]));
+  });
+}
+
+export function cacheStats() {
+  return cache.stats;
 }

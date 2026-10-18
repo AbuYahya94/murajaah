@@ -11,13 +11,11 @@ import { compareExact } from "@/lib/compare/exact";
 import { resolveKey } from "@/lib/data";
 import { verseBundle } from "@/lib/verses";
 
-export const revalidate = 86400;
+// Rendered per request from the age-limited content cache (lib/cached.ts), so
+// no stored HTML can outlive the 6-day content limit.
+export const dynamic = "force-dynamic";
 
 type Params = { a: string; b: string };
-
-export async function generateStaticParams(): Promise<Params[]> {
-  return []; // rendered on first request, then cached
-}
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { a, b } = await params;

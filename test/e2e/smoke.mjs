@@ -48,19 +48,19 @@ await new Promise((resolve, reject) => {
   const b = spawn("pnpm", ["exec", "next", "build"], { env, stdio: ["ignore", "ignore", "inherit"] });
   b.on("exit", (c) => (c === 0 ? resolve() : reject(new Error("build failed"))));
 });
-const afterBuild = await gw("/__stats");
-check("production build succeeds in pre-live mode, fetching a token", afterBuild.tokenRequests >= 1 && afterBuild.unauthorized === 0, `token requests ${afterBuild.tokenRequests}`);
+check("production build succeeds in pre-live mode (no content is fetched or stored at build)", (await gw("/__stats")).contentRequests === 0);
 
-// Start with an empty server data cache so the steps below make real upstream
-// calls (prerendered pages are still served from the build).
-rmSync(".next/cache/fetch-cache", { recursive: true, force: true });
-const app = spawn("pnpm", ["exec", "next", "start", "-p", String(PORT)], { env, stdio: "ignore" });
-for (let i = 0; i < 80; i++) {
-  try {
-    if ((await fetch(APP + "/")).ok) break;
-  } catch {}
-  await sleep(250);
+async function startApp() {
+  const proc = spawn("pnpm", ["exec", "next", "start", "-p", String(PORT)], { env, stdio: "ignore" });
+  for (let i = 0; i < 80; i++) {
+    try {
+      if ((await fetch(APP + "/privacy")).ok) return proc;
+    } catch {}
+    await sleep(250);
+  }
+  throw new Error("app did not start");
 }
+let app = await startApp();
 
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ["--autoplay-policy=no-user-gesture-required"] });
 const page = await browser.newPage();
@@ -78,6 +78,10 @@ try {
   const verses = await page.$$eval("li.verse", (l) => l.length);
   const font = await page.evaluate(() => [...document.fonts].some((f) => f.family === "UthmanicHafs" && f.status === "loaded"));
   check("reader renders 50 āyāt of Al-Baqarah in UthmanicHafs", verses === 50 && font, `${verses} āyāt, font ${font}`);
+  const st = await gw("/__stats");
+  check("first request fetched one client-credentials token and real content", st.tokenRequests === 1 && st.forwarded > 0 && st.unauthorized === 0, JSON.stringify(st));
+  const basmala = await page.$(".basmala");
+  check("Al-Baqarah opens with the basmala (from the API's 1:1)", !!basmala);
   await harvest();
 
   // 2. Reader marks look-alikes, then comparison via the menu and the suggestion
@@ -119,15 +123,24 @@ try {
   await page.reload({ waitUntil: "load" });
   const still = await page.$('.compare-card button[aria-label^="Remove 2:48"][aria-pressed="true"]');
   check("review state survives reload", !!still);
+  // Save the comparison as a confusion pair.
+  await page.click(".chips button.btn-primary");
+  check("comparison can be saved as a pair", !!(await page.$('.chips button[aria-pressed="true"]')));
   await page.click('a[href="/review"]');
-  await page.waitForSelector(".verse .ayah", { timeout: 20000 });
-  const keys = await page.$$eval(".verse .verse-key", (a) => a.map((x) => x.textContent));
-  check("review page lists the saved āyah with its text", keys.includes("2:48"), keys.join(","));
+  await page.waitForSelector(".rehearse .ayah", { timeout: 20000 });
+  const titles = await page.$$eval(".review-title strong", (a) => a.map((x) => x.textContent));
+  check("review list shows the saved pair and āyah", titles.includes("2:48 and 2:123") && titles.includes("2:48"), titles.join(" | "));
   await page.reload({ waitUntil: "load" });
-  await page.waitForSelector(".verse .ayah", { timeout: 20000 });
-  await page.click(".verse button.btn"); // Mark revised
-  const revised = await page.$eval(".verse button.btn", (b) => b.textContent);
-  check("mark revised works", /Revised today/.test(revised));
+  await page.waitForSelector(".rehearse .ayah", { timeout: 20000 });
+  const item = (await page.$$(".review-item"))[0];
+  const hidden0 = await item.$$eval(".rehearse:first-of-type .concealed", (l) => l.length);
+  await (await item.$$(".rehearse-bar button.btn"))[0].click(); // Next word
+  const hidden1 = await item.$$eval(".rehearse:first-of-type .concealed", (l) => l.length);
+  check("rehearsal starts concealed and reveals word by word", hidden0 > 0 && hidden1 === hidden0 - 1, `${hidden0} -> ${hidden1}`);
+  const markBtn = await page.$$eval(".review-item .chips button", (bs) => bs.findIndex((b) => /Mark revised/.test(b.textContent)));
+  await (await page.$$(".review-item .chips button"))[markBtn].click();
+  const revised = await page.$$eval(".review-item .chips button", (bs) => bs.some((b) => /Revised today/.test(b.textContent)));
+  check("mark revised works", revised);
   await harvest();
 
   // 4. Translation preference persists
@@ -146,7 +159,13 @@ try {
   await sleep(2500);
   const playing = await page.$eval("li#v1 .verse-bar button.icon-btn", (b) => b.getAttribute("aria-label"));
   check("audio for 1:1 loads and plays", audioStatus.some((s) => s === 200 || s === 206) && /^Pause/.test(playing), `${audioStatus.join(",")} ${playing}`);
-  await page.click("li#v1 .verse-bar button.icon-btn");
+  check("mini-player shows what is playing", (await page.$eval(".mini-player strong", (e) => e.textContent).catch(() => null)) === "1:1");
+  await page.click('a[href="/review"]');
+  await page.waitForSelector(".review-item", { timeout: 20000 });
+  await sleep(300);
+  const after = await page.$eval(".mini-player .icon-btn", (b) => b.getAttribute("aria-label")).catch(() => null);
+  check("navigation pauses playback, the mini-player stays to resume", after === "Play 1:1", String(after));
+  await page.click('.mini-player button[aria-label="Close player"]');
 
   // 6. Token refresh after expiry (uncached page forces an upstream call)
   const t0 = (await gw("/__stats")).tokenRequests;
@@ -162,16 +181,18 @@ try {
   const u1 = await gw("/__stats");
   check("a 401 triggers one token refresh and the page still renders", res.status() === 200 && u1.unauthorized > u0.unauthorized && u1.tokenRequests > u0.tokenRequests);
 
-  // 8. API down: graceful error with retry
+  // 8. API down with nothing cached: fail closed with a friendly error, then retry.
   const errorsBefore = consoleErrors.length;
+  app.kill();
   await gw("/__mode?m=down");
-  await page.goto(APP + "/compare/1:2/1:3", { waitUntil: "load" });
+  app = await startApp();
+  await page.goto(APP + "/surah/1", { waitUntil: "load" });
   const alert = await page.$eval("[role=alert] h1", (h) => h.textContent).catch(() => null);
-  check("API outage shows a graceful error state", alert === "The Quran API did not answer", alert ?? "no alert");
+  check("API outage with no fresh copy shows an error, not content", alert === "The Quran API did not answer" && !(await page.$("li.verse")), alert ?? "no alert");
   await gw("/__mode?m=up");
   await page.click("[role=alert] button");
-  await page.waitForSelector(".compare-card", { timeout: 20000 }).catch(() => {});
-  check("Try again recovers once the API is back", !!(await page.$(".compare-card")));
+  await page.waitForSelector("li.verse", { timeout: 20000 }).catch(() => {});
+  check("Try again recovers once the API is back", !!(await page.$("li.verse")));
   consoleErrors = consoleErrors.slice(0, errorsBefore); // errors during the forced outage are expected
 
   // 9. Offline notice

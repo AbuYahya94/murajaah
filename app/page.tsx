@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { servedChapters } from "@/lib/data";
 
-// Rebuilt at most daily; QF terms cap content caching at 7 days. (Must be a literal for Next.)
-export const revalidate = 86400;
+// Rendered per request from the age-limited content cache (lib/cached.ts), so
+// no stored HTML can outlive the 6-day content limit.
+export const dynamic = "force-dynamic";
 
 /**
  * Pairs the app's own comparison finds within Al-Baqarah. Notes were checked

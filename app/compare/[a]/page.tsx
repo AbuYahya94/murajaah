@@ -6,11 +6,9 @@ import { suggestSimilar } from "@/lib/compare/compare";
 import { resolveKey, servedChapters } from "@/lib/data";
 import { verseBundle, wholeChapter } from "@/lib/verses";
 
-export const revalidate = 86400;
-
-export async function generateStaticParams() {
-  return [];
-}
+// Rendered per request from the age-limited content cache (lib/cached.ts), so
+// no stored HTML can outlive the 6-day content limit.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ a: string }> }): Promise<Metadata> {
   return { title: `Compare ${decodeURIComponent((await params).a)}` };
