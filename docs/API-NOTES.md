@@ -76,3 +76,35 @@ QF's [font guide](https://api-docs.quran.foundation/docs/tutorials/fonts/font-re
 ## User APIs (not used)
 
 Sign-in uses OAuth2 Authorization Code + PKCE. User APIs (bookmarks, reading sessions, activity days, App State) need user-delegated tokens and approved scopes. App State's lifecycle page says some launch-policy decisions "remain unapproved". Scope review cut these from this project.
+
+## QF developer privacy checklist
+
+Read from <https://api-docs.quran.foundation/legal/developer-privacy/> on 18 October 2026. Each item is mapped to `/privacy` (`app/privacy/page.tsx`); `test/privacy.test.ts` fails if any mapped statement disappears.
+
+Statuses:
+- **Met**: the policy says it, and the app does it.
+- **Deploy**: needs a fact that exists only once the app is hosted. It is left as a visible `[placeholder]`, never invented.
+- **Confirm**: a commitment Hamza must confirm he keeps.
+- **N/A**: does not apply, with the reason stated in the policy.
+
+| Checklist item | Status |
+|---|---|
+| App name, use of QF APIs | Met |
+| Quran.com and QuranReflect named | Met |
+| Effective date | Met |
+| All data types listed, with purpose | Met. Local list and preferences; verse references in requests; host access logs; QF content with no personal data |
+| No advertising profiles; not sold, mined or repurposed; no AI training without consent | Met |
+| Religious data acknowledged as sensitive; explicit opt-in before collecting any | Met. The app collects none; the list stays on the device; opt-in is promised before any future account sync |
+| Sub-processors named, with privacy links | QF: Met. Hosting provider: **Deploy** (`[hosting provider]`, `[link]`) |
+| Data-protection agreements with sub-processors | **Deploy**. The policy says the hosting agreement will be confirmed before launch |
+| TLS, encryption at rest, access controls, secret rotation | TLS: Met (HTTPS). At-rest encryption of host logs: **Deploy**. Access and MFA: **Confirm**. Rotation every 90 days: **Confirm** |
+| Incident response under 24 hours; Security Rule 6.9 referenced | Referenced. **Confirm** (the rule text itself was not available to me) |
+| OAuth revocation explained, with link to the endpoint | N/A (no user OAuth). Explained, and QF's revocation docs linked |
+| "Delete My Data" in the app | Met. Button on `/privacy` clears everything the app stored in the browser |
+| Right to access and correct | Met (the Review page) |
+| Retained only while the account is active; hard-delete within 30 days; backups within 90 days | No accounts. Log deletion within 30 days and backups within 90 days on request: Met as a commitment. Log retention period: **Deploy** |
+| Data deleted when the QF account is deleted | N/A. The app holds no QF account data; stated |
+| Not for under-13s; underage sign-ups blocked | Met. No sign-up exists |
+| International transfers and SCCs | Stated. Hosting region: **Deploy** |
+| How changes are notified | Met (notice on the site, new effective date) |
+| Email and postal address; reply within 30 days | Email hamza@inheritingislam.com: Met. Postal address: **Deploy** (`[postal address]`) |

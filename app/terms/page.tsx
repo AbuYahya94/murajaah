@@ -9,7 +9,7 @@ export default function Terms() {
       <header className="page-head">
         <p className="eyebrow">Terms</p>
         <h1>Terms of use</h1>
-        <p className="muted">Last updated 18 October 2026.</p>
+        <p className="muted">Effective 18 October 2026.</p>
       </header>
 
       <h2>What this is</h2>
@@ -40,7 +40,7 @@ export default function Terms() {
 
       <h2>Your data</h2>
       <p>
-        See the <Link href="/privacy">privacy page</Link>. In short: no accounts or tracking; your review list stays in your browser.
+        See the <Link href="/privacy">privacy policy</Link>. In short: no accounts, cookies, analytics or tracking. Your review list stays in your browser, and verse references in page addresses can appear in the host&apos;s access logs.
       </p>
 
       <h2>Source code</h2>
