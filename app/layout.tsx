@@ -58,7 +58,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               Quran data provided by <a href="https://quran.foundation">Quran.Foundation</a>. Qur&apos;an text (KFGQPC Hafs script), the Saheeh International translation and Mishari
               Rashid al-‘Afasy&apos;s recitation are served by the Quran Foundation Content API; Quran fonts provided by Quran Foundation. Each remains under its owners&apos; terms.
             </p>
-            <p>Not an official Quran.com or Quran Foundation product. No analytics, no tracking: your review list stays in this browser.</p>
+            <p>
+              Not an official Quran.com or Quran Foundation product. No accounts, analytics or tracking. <Link prefetch={false} href="/privacy">Privacy</Link> ·{" "}
+              <Link prefetch={false} href="/terms">Terms</Link>
+            </p>
           </div>
         </footer>
         <MiniPlayer />

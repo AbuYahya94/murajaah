@@ -105,7 +105,7 @@ export default async function Home() {
             </div>
             <div className="card step">
               <h3>Review again</h3>
-              <p className="muted">Save āyāt you want to revisit. The list lives only in this browser and is never sent anywhere.</p>
+              <p className="muted">Save āyāt and confusion pairs, then rehearse them from memory. The list is kept in this browser, not on a server.</p>
             </div>
           </div>
         </section>
