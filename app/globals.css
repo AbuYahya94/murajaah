@@ -1227,3 +1227,8 @@ mark.d-moved.also-vowels {
 mark.d-moved.also-changed {
   box-shadow: inset 0 -2px 0 var(--chg-line);
 }
+
+/* Content past the age limit is hidden while the page reloads (components/ContentAge.tsx). */
+html[data-content-expired="true"] main {
+  visibility: hidden;
+}

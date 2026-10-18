@@ -1,3 +1,5 @@
+import { ContentAge } from "@/components/ContentAge";
+import { MAX_AGE_MS, contentAcquiredAt } from "@/lib/cached";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -35,6 +37,7 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
 
   return (
     <div className="wrap">
+      <ContentAge acquiredAt={contentAcquiredAt()} maxAgeMs={MAX_AGE_MS} />
       <header className="page-head">
         <p className="eyebrow">Word-level comparison</p>
         <h1>

@@ -50,7 +50,7 @@ await new Promise((resolve, reject) => {
 });
 check("production build succeeds in pre-live mode (no content is fetched or stored at build)", (await gw("/__stats")).contentRequests === 0);
 
-async function startApp() {
+async function startApp(extraEnv = {}) {
   try {
     await fetch(APP + "/privacy");
     throw new Error(`port ${PORT} is already in use; stop that server first`);
@@ -59,7 +59,7 @@ async function startApp() {
   }
   // Own process group, so stopping it also stops the next-server child.
   const log = openSync(process.env.E2E_SERVER_LOG ?? "/dev/null", "a");
-  const proc = spawn("pnpm", ["exec", "next", "start", "-p", String(PORT)], { env, stdio: ["ignore", log, log], detached: true });
+  const proc = spawn("pnpm", ["exec", "next", "start", "-p", String(PORT)], { env: { ...env, ...extraEnv }, stdio: ["ignore", log, log], detached: true });
   proc.stop = () => {
     try {
       process.kill(-proc.pid, "SIGTERM");
@@ -235,7 +235,62 @@ try {
   await visitor.waitForSelector("li.verse", { timeout: 20000 }).catch(() => {});
   check("Try again recovers once the API is back", !!(await visitor.$("li.verse")));
   await visitor.close();
-  consoleErrors = consoleErrors.slice(0, errorsBefore); // errors during the forced outage are expected
+
+  // 8b. Browser-side age limit. Restart with a 12-second limit (the env var
+  // can only shorten the real 6-day limit), then let content age past it
+  // while the API is down: an open tab, a history entry and the review list
+  // must all stop showing it.
+  const LIMIT = 12_000;
+  async function restart(extra) {
+    app.stop();
+    for (let i = 0; i < 40; i++) {
+      try {
+        await fetch(APP + "/privacy");
+        await sleep(250);
+      } catch {
+        break;
+      }
+    }
+    app = await startApp(extra);
+  }
+  await gw("/__mode?m=up");
+  await restart({ QF_CONTENT_MAX_AGE_MS: String(LIMIT) });
+  const aged = await (await browser.createBrowserContext()).newPage();
+  aged.on("console", () => {});
+
+  // Open tab.
+  await aged.goto(APP + "/surah/1", { waitUntil: "load" });
+  const hadText = !!(await aged.$("li.verse"));
+  await gw("/__mode?m=down");
+  await sleep(LIMIT + 2500);
+  await aged.waitForSelector("[role=alert] h1", { timeout: 15000 }).catch(() => {});
+  check("an open tab stops showing content once it passes the age limit (API down: error, not old text)", hadText && !(await aged.$("li.verse")) && !!(await aged.$("[role=alert] h1")));
+
+  // History entry: leave the page by client navigation, let it age, go back.
+  await gw("/__mode?m=up");
+  await aged.goto(APP + "/surah/1", { waitUntil: "load" });
+  await aged.click('footer a[href="/privacy"]');
+  await aged.waitForSelector(".prose", { timeout: 15000 });
+  await gw("/__mode?m=down");
+  await sleep(LIMIT + 1000);
+  await aged.goBack({ waitUntil: "load" }).catch(() => {});
+  await aged.waitForSelector("[role=alert] h1", { timeout: 15000 }).catch(() => {});
+  check("a history entry past the age limit is not shown from cache", !(await aged.$("li.verse")) && !!(await aged.$("[role=alert] h1")));
+
+  // Review list content.
+  await gw("/__mode?m=up");
+  await aged.goto(APP + "/privacy", { waitUntil: "load" });
+  await aged.evaluate(() => localStorage.setItem("murajaah:review:v1", JSON.stringify([{ key: "1:1", added: "2026-10-18" }])));
+  await aged.goto(APP + "/review", { waitUntil: "load" });
+  await aged.waitForSelector(".rehearse .ayah", { timeout: 15000 });
+  await gw("/__mode?m=down");
+  await sleep(LIMIT + 2500);
+  await aged.waitForSelector(".notice-error", { timeout: 15000 }).catch(() => {});
+  check("review-list text is dropped at the age limit and not shown while the API is down", !(await aged.$(".rehearse .ayah")) && !!(await aged.$(".notice-error")));
+  await aged.close();
+  await gw("/__mode?m=up");
+  await restart({});
+  consoleErrors = consoleErrors.slice(0, errorsBefore); // errors during the forced outages are expected
 
   // 9. Offline notice
   await page.goto(APP + "/review", { waitUntil: "load" });

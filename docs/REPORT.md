@@ -80,10 +80,15 @@ QF's Developer Terms forbid caching content for more than one week. Retention is
 - **Acquisition time.** Every cached item records when it was fetched.
 - **Refresh.** After 1 day an item is refreshed in the background. Concurrent readers share that one request.
 - **Hard limit.** At 6 days an item is purged and **never served**. A 15-minute sweep (an `unref`'d timer) purges expired items even if nobody reads them. If the API cannot supply a fresh copy, the page shows "The Quran API did not answer" with a retry; it does not fall back to old text. Unit tests and an end-to-end outage test cover this.
-- **No stored pages.** Pages that show content are rendered per request, so no stored HTML can outlive its data.
-- **API responses.** The two JSON endpoints may be cached for at most 1 hour.
-- **Only store.** This in-process memory is the only place content is kept. Nothing is written to disk, and a restart wipes it.
-- **Result.** No content reaches a user more than 6 days and 1 hour after it was fetched.
+- **No stored pages.** Pages that show content are rendered per request and sent `no-store`.
+- **Browser copies.** Every content page and every `/api/verses` answer also says when its content was acquired (the oldest item used).
+  - In the browser, `components/ContentAge.tsx` hides the page and reloads it once that time plus the limit has passed. It checks in an open tab (timer), on return to the tab, and on restore from the Next.js history cache or the back/forward cache.
+  - The review list drops any āyah whose content reached the limit and fetches it again.
+  - If the API is down by then, the server shows an error, not old text.
+  - The end-to-end test covers all three cases (open tab, history entry, review list) with a 12-second limit. The `QF_CONTENT_MAX_AGE_MS` setting can only shorten the limit.
+  - This relies on the device clock and on JavaScript running. A page saved to disk by the user, or a browser that resurrects a page without running scripts, is outside what the app controls.
+- **Only store.** This in-process memory is the only place content is kept on the server. Nothing is written to disk, and a restart wipes it.
+- **Result.** The server never serves content older than 6 days. A page or review list that is still open stops showing content at that same limit.
 
 Cache keys name a schema version, the API environment and base URL, the resource and its parameters. They never contain an access token.
 

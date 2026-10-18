@@ -114,6 +114,14 @@ describe("ContentCache", () => {
     expect(unrefd).toBe(true);
   });
 
+  it("reports when the served copy was acquired, including a stale copy", async () => {
+    const t = setup();
+    expect((await t.cache.getEntry("k", t.load)).fetchedAt).toBe(0);
+    t.advance(2 * DAY);
+    const stale = await t.cache.getEntry("k", t.load);
+    expect(stale).toEqual({ value: "v1", fetchedAt: 0 }); // served stale, so its true age travels with it
+  });
+
   it("rejects a configuration whose refresh is not before the limit", () => {
     expect(() => new ContentCache({ refreshAfterMs: DAY, maxAgeMs: DAY })).toThrow();
   });

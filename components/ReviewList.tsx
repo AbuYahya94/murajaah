@@ -9,7 +9,7 @@ import { useHydrated } from "./hooks";
 import { Icon } from "./Icon";
 import { Rehearse } from "./Rehearse";
 
-type Loaded = { key: string; chapter?: string; verse?: Verse; translation?: string | null; error?: string };
+type Loaded = { key: string; chapter?: string; verse?: Verse; translation?: string | null; error?: string; acquiredAt?: number | null };
 type Failure = { request: string; message: string };
 
 export function ReviewList() {
@@ -21,6 +21,28 @@ export function ReviewList() {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const hydrated = useHydrated();
+  const [maxAgeMs, setMaxAgeMs] = useState<number | null>(null);
+
+  // Browser-side age limit: drop any āyah whose content reached the limit, so
+  // it is fetched again (or, if the API is down, shown as unavailable).
+  useEffect(() => {
+    if (!maxAgeMs) return;
+    const sweep = () =>
+      setByKey((s) => {
+        const now = Date.now();
+        const keep = Object.fromEntries(Object.entries(s).filter(([, v]) => !v.acquiredAt || now - v.acquiredAt < maxAgeMs));
+        return Object.keys(keep).length === Object.keys(s).length ? s : keep;
+      });
+    const next = Math.min(...Object.values(byKey).map((v) => (v.acquiredAt ? v.acquiredAt + maxAgeMs : Infinity)));
+    const timer = window.setTimeout(sweep, Number.isFinite(next) ? Math.max(0, next - Date.now()) + 50 : 60_000);
+    window.addEventListener("pageshow", sweep);
+    document.addEventListener("visibilitychange", sweep);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pageshow", sweep);
+      document.removeEventListener("visibilitychange", sweep);
+    };
+  }, [byKey, maxAgeMs]);
 
   // Fetch only āyāt not already loaded: one batched request per change.
   const missingKey = [...new Set(items.flatMap((i) => versesOf(i.key)))]
@@ -34,10 +56,11 @@ export function ReviewList() {
     if (!missingKey) return;
     const ctrl = new AbortController();
     const req = `${missingKey}#${attempt}`;
-    fetch(`/api/verses?keys=${missingKey}`, { signal: ctrl.signal })
+    fetch(`/api/verses?keys=${missingKey}`, { signal: ctrl.signal, cache: "no-store" })
       .then(async (r) => {
-        const body = (await r.json()) as { verses?: Loaded[]; error?: string };
+        const body = (await r.json()) as { verses?: Loaded[]; error?: string; maxAgeMs?: number };
         if (!r.ok || !body.verses) throw new Error(body.error ?? "Request failed");
+        if (body.maxAgeMs) setMaxAgeMs(body.maxAgeMs);
         setByKey((s) => ({ ...s, ...Object.fromEntries(body.verses!.map((v) => [v.key, v])) }));
       })
       .catch((e: Error) => {

@@ -1,3 +1,5 @@
+import { ContentAge } from "@/components/ContentAge";
+import { MAX_AGE_MS, contentAcquiredAt } from "@/lib/cached";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -59,6 +61,7 @@ export default async function SurahPage({ params }: { params: Promise<Params> })
 
   return (
     <div className="wrap wrap-read">
+      <ContentAge acquiredAt={contentAcquiredAt()} maxAgeMs={MAX_AGE_MS} />
       <header className="surah-head">
         <div className="surah-name-ar" lang="ar" dir="rtl">
           {chapter.nameArabic}

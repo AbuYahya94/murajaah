@@ -65,6 +65,11 @@ export class ContentCache {
   }
 
   async get<T>(key: string, load: () => Promise<T>): Promise<T> {
+    return (await this.getEntry(key, load)).value;
+  }
+
+  /** Like get(), plus when the served copy was acquired from the API. */
+  async getEntry<T>(key: string, load: () => Promise<T>): Promise<{ value: T; fetchedAt: number }> {
     this.purge();
     const e = this.entries.get(key);
     if (e) {
@@ -74,16 +79,17 @@ export class ContentCache {
       this.entries.set(key, e);
       if (age < this.refreshAfter) {
         this.stats.hits++;
-        return e.value as T;
+        return { value: e.value as T, fetchedAt: e.fetchedAt };
       }
       this.stats.staleHits++;
       this.load(key, load).catch(() => {
         this.stats.failedRefreshes++;
       });
-      return e.value as T;
+      return { value: e.value as T, fetchedAt: e.fetchedAt };
     }
     this.stats.misses++;
-    return this.load(key, load);
+    const value = await this.load(key, load);
+    return { value, fetchedAt: this.entries.get(key)?.fetchedAt ?? this.now() };
   }
 
   /** Age in ms of a cached item, or null. For diagnostics and tests. */
