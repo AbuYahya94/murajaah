@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveKey } from "@/lib/data";
 import { apiError } from "@/lib/api-error";
-import { MAX_AGE_MS, trackAcquisition } from "@/lib/cached";
+import { maxAgeMs, trackAcquisition } from "@/lib/cached";
 import { verseBundle } from "@/lib/verses";
 
 const MAX_KEYS = 30;
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
         return b ? { key: r.key, chapter: r.chapter.name, verse: b.verse, translation: b.translation ?? null, acquiredAt } : { key: r.key, error: "not-found" as const };
       }),
     );
-    return NextResponse.json({ verses, maxAgeMs: MAX_AGE_MS }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ verses, maxAgeMs: maxAgeMs() }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     return apiError(err);
   }

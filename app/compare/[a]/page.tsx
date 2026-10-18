@@ -1,5 +1,5 @@
 import { ContentAge } from "@/components/ContentAge";
-import { MAX_AGE_MS, contentAcquiredAt } from "@/lib/cached";
+import { contentAcquiredAt, maxAgeMs } from "@/lib/cached";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -26,7 +26,7 @@ export default async function PickPartner({ params }: { params: Promise<{ a: str
 
   return (
     <div className="wrap wrap-read">
-      <ContentAge acquiredAt={contentAcquiredAt()} maxAgeMs={MAX_AGE_MS} />
+      <ContentAge acquiredAt={contentAcquiredAt()} maxAgeMs={maxAgeMs()} />
       <header style={{ margin: "2rem 0 1rem", display: "grid", gap: "0.5rem" }}>
         <p className="eyebrow">Compare</p>
         <h1 style={{ fontSize: "1.6rem" }}>Compare {k.key} with another āyah</h1>

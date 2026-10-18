@@ -16,7 +16,15 @@ export class QfError extends Error {
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
+/** A cooldown shared across isolates (Workers KV); see lib/kv-cache.ts KvCooldown. */
+export interface SharedCooldown {
+  get(): Promise<number>;
+  set(until: number): Promise<void>;
+}
+
 export interface QfClientOptions {
+  /** Share the throttling cooldown beyond this instance (e.g. all Workers isolates). Read per call. */
+  sharedCooldown?: () => SharedCooldown | null;
   config?: QfConfig;
   fetch?: FetchLike;
   /** Injected for tests so backoff never really waits. */
@@ -68,6 +76,14 @@ export class QfClient {
    * fail fast until this time, without contacting QF.
    */
   private cooldownUntil = 0;
+  private readonly sharedCooldown: () => SharedCooldown | null;
+  private get shared(): SharedCooldown | null {
+    try {
+      return this.sharedCooldown();
+    } catch {
+      return null;
+    }
+  }
   private queue: Array<() => void> = [];
 
   /** Network requests actually sent (not cache hits). Used for measurements. */
@@ -82,6 +98,7 @@ export class QfClient {
     this.maxRetries = opts.maxRetries ?? 3;
     this.concurrency = opts.concurrency ?? 4;
     this.timeoutMs = opts.timeoutMs ?? 15_000;
+    this.sharedCooldown = opts.sharedCooldown ?? (() => null);
   }
 
   /**
@@ -95,8 +112,12 @@ export class QfClient {
     return this.withSlot(() => this.request<T>(url.toString(), path));
   }
 
-  /** Fail fast while QF's requested wait is in effect. */
-  private checkCooldown(path: string) {
+  /** Fail fast while QF's requested wait is in effect (this isolate's, or one shared through KV). */
+  private async checkCooldown(path: string) {
+    if (this.shared) {
+      const until = await this.shared.get();
+      if (until > this.cooldownUntil) this.cooldownUntil = until;
+    }
     const left = this.cooldownUntil - this.now();
     if (left > 0) {
       this.stats.cooledDown++;
@@ -108,7 +129,11 @@ export class QfClient {
   private noteThrottle(res: Response) {
     const asked = this.retryAfter(res.headers.get("retry-after"));
     const wait = asked ?? (res.status === 429 ? DEFAULT_429_COOLDOWN_MS : null);
-    if (wait !== null) this.cooldownUntil = Math.max(this.cooldownUntil, this.now() + wait);
+    if (wait !== null) {
+      this.cooldownUntil = Math.max(this.cooldownUntil, this.now() + wait);
+      // Tell every other isolate; never blocks or fails the request.
+      void this.shared?.set(this.cooldownUntil).catch(() => undefined);
+    }
   }
 
   private async request<T>(url: string, path: string): Promise<T> {
@@ -117,7 +142,7 @@ export class QfClient {
       // Before EVERY upstream attempt, including retries after sleeping: another
       // request may have been told to wait meanwhile. (A request that waited out
       // its own Retry-After finds the cooldown already over.)
-      this.checkCooldown(path);
+      await this.checkCooldown(path);
       let res: Response;
       try {
         const headers: Record<string, string> = { accept: "application/json" };
@@ -125,7 +150,7 @@ export class QfClient {
           headers["x-auth-token"] = await this.getToken();
           headers["x-client-id"] = this.config.clientId!;
           // The token await can take a while; another request may have been told to wait meanwhile.
-          this.checkCooldown(path);
+          await this.checkCooldown(path);
         }
         this.stats.requests++;
         res = await this.fetchImpl(url, { headers, signal: AbortSignal.timeout(this.timeoutMs) });
@@ -184,7 +209,7 @@ export class QfClient {
     const { authBase, clientId, clientSecret } = this.config;
     const path = "/oauth2/token";
     for (let attempt = 0; ; attempt++) {
-      this.checkCooldown(path);
+      await this.checkCooldown(path);
       let res: Response;
       try {
         this.stats.tokenRequests++;

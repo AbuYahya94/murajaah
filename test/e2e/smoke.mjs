@@ -13,13 +13,16 @@
  * the token, 401 and outage checks each need data not yet in the cache.
  */
 import { spawn } from "node:child_process";
-import { openSync, rmSync } from "node:fs";
+import { mkdtempSync, openSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import puppeteer from "puppeteer-core";
 import { startStandIn } from "./standin-gateway.mjs";
 
 const GW = 9401;
 const PORT = 3300;
-const APP = `http://localhost:${PORT}`;
+const CF = process.env.E2E_TARGET === "cf";
+const APP = `http://127.0.0.1:${PORT}`;
 const TTL = 64; // seconds; the client refreshes 60 s before expiry, so a token is fresh for ~4 s
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const env = {
@@ -45,7 +48,8 @@ const { server: gateway } = await startStandIn({ port: GW, clientId: env.QF_CLIE
 
 rmSync(".next", { recursive: true, force: true });
 await new Promise((resolve, reject) => {
-  const b = spawn("pnpm", ["exec", "next", "build"], { env, stdio: ["ignore", "ignore", "inherit"] });
+  // E2E_TARGET=cf: the Cloudflare Workers build (OpenNext), served by `wrangler dev` (workerd, local KV).
+  const b = spawn("pnpm", CF ? ["exec", "opennextjs-cloudflare", "build"] : ["exec", "next", "build"], { env, stdio: ["ignore", "ignore", "inherit"] });
   b.on("exit", (c) => (c === 0 ? resolve() : reject(new Error("build failed"))));
 });
 check("production build succeeds in pre-live mode (no content is fetched or stored at build)", (await gw("/__stats")).contentRequests === 0);
@@ -57,15 +61,32 @@ async function startApp(extraEnv = {}) {
   } catch (e) {
     if (String(e.message).startsWith("port")) throw e;
   }
-  // Own process group, so stopping it also stops the next-server child.
+  // Own process group, so stopping it also stops the server's children.
   const log = openSync(process.env.E2E_SERVER_LOG ?? "/dev/null", "a");
-  const proc = spawn("pnpm", ["exec", "next", "start", "-p", String(PORT)], { env: { ...env, ...extraEnv }, stdio: ["ignore", log, log], detached: true });
+  const all = { ...env, ...extraEnv };
+  const args = CF
+    ? [
+        "exec",
+        "wrangler",
+        "dev",
+        "--port",
+        String(PORT),
+        "--ip",
+        "127.0.0.1",
+        // A fresh local KV per start, like a fresh deployment.
+        "--persist-to",
+        mkdtempSync(path.join(tmpdir(), "murajaah-kv-")),
+        ...["QF_CLIENT_ID", "QF_ENV", "QF_CONTENT_BASE", "QF_AUTH_BASE", "QF_CONTENT_MAX_AGE_MS"].filter((k) => all[k]).flatMap((k) => ["--var", `${k}:${all[k]}`]),
+      ]
+    : ["exec", "next", "start", "-p", String(PORT)];
+  // The secret reaches wrangler dev through the process environment (wrangler.jsonc "secrets.required").
+  const proc = spawn("pnpm", args, { env: all, stdio: ["ignore", log, log], detached: true });
   proc.stop = () => {
     try {
       process.kill(-proc.pid, "SIGTERM");
     } catch {}
   };
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < (CF ? 240 : 80); i++) {
     try {
       if ((await fetch(APP + "/privacy")).ok) return proc;
     } catch {}

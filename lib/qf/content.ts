@@ -18,8 +18,14 @@ export const RECITATION_ID = 7;
 
 let shared: QfClient | null = null;
 export function qf(): QfClient {
-  shared ??= new QfClient();
+  shared ??= new QfClient({ sharedCooldown: cooldownProvider });
   return shared;
+}
+
+/** Set by lib/cached.ts so the client can share its cooldown (KV on Workers) without importing server-only modules here. */
+let cooldownProvider: () => import("./client.ts").SharedCooldown | null = () => null;
+export function setCooldownProvider(fn: typeof cooldownProvider) {
+  cooldownProvider = fn;
 }
 
 export async function getChapters(client = qf()): Promise<Chapter[]> {

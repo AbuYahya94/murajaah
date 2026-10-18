@@ -58,3 +58,13 @@ describe("suggestSimilar never offers dissimilar pairs (review 3)", () => {
     expect(suggestSimilar(x, [verse("2:4", words("a b c d e q"))]).map((s) => s.key)).toEqual(["2:4"]);
   });
 });
+
+describe("suggestAll (one normalization per āyah)", () => {
+  it("returns exactly what suggestSimilar returns for each āyah", async () => {
+    const { suggestAll } = await import("@/lib/compare/compare");
+    const words = (s: string) => s.split(" ").map((x) => cp(0x0628 + x.charCodeAt(0) - 97));
+    const pool = [verse("2:1", words("a b c d e f")), verse("2:2", words("a b c d e x")), verse("2:3", words("a b c d y z")), verse("2:4", words("q r s t u v")), verse("2:5", words("a b"))];
+    const all = suggestAll(pool, { limit: 2 });
+    for (const v of pool) expect(all[v.key]).toEqual(suggestSimilar(v, pool, { limit: 2 }));
+  });
+});

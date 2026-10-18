@@ -1,5 +1,5 @@
 import { ContentAge } from "@/components/ContentAge";
-import { MAX_AGE_MS, contentAcquiredAt } from "@/lib/cached";
+import { contentAcquiredAt, maxAgeMs } from "@/lib/cached";
 import Link from "next/link";
 import { servedChapters } from "@/lib/data";
 
@@ -22,7 +22,7 @@ export default async function Home() {
   const chapters = await servedChapters();
   return (
     <>
-      <ContentAge acquiredAt={contentAcquiredAt()} maxAgeMs={MAX_AGE_MS} />
+      <ContentAge acquiredAt={contentAcquiredAt()} maxAgeMs={maxAgeMs()} />
       <div className="hero-band">
         <div className="wrap">
           <section className="hero">

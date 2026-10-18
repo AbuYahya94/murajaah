@@ -1,0 +1,31 @@
+{
+  // Murāja'ah on Cloudflare Workers (OpenNext). Nothing here is secret.
+  // Secret: QF_CLIENT_SECRET, set with `wrangler secret put QF_CLIENT_SECRET` (see docs/DEPLOY.md).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "murajaah",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "murajaah" }],
+  // Age-limited content cache (lib/kv-cache.ts). Create it with `pnpm cf:setup`
+  // and paste the returned id here. Local `wrangler dev` simulates KV, so the
+  // placeholder works for local runs.
+  "kv_namespaces": [{ "binding": "CONTENT_CACHE", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }],
+  // Required at deploy; locally `wrangler dev` reads it from the process
+  // environment (never from a file in the repo).
+  "secrets": { "required": ["QF_CLIENT_SECRET"] },
+  "vars": {
+    "QF_CLIENT_ID": "ed744f05-e5e4-4213-885e-8f71bcfd1317",
+    "QF_ENV": "prelive",
+    "NEXT_PUBLIC_SITE_URL": "https://murajaah.inheritingislam.com"
+  },
+  "routes": [{ "pattern": "murajaah.inheritingislam.com", "custom_domain": true }],
+  "observability": { "enabled": true },
+  // Default CPU limit on the Workers Paid plan is 30 s per request; this app
+  // needs far less (see docs/DEPLOY.md), so it is capped to fail fast.
+  "limits": { "cpu_ms": 5000 }
+}

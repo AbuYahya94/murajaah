@@ -1,22 +1,27 @@
 import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { cache as perRender } from "react";
+import { cfContext } from "./cf";
 import { ContentCache } from "./content-cache";
-import { suggestSimilar, type Suggestion } from "./compare/compare";
+import { KvContentCache, KvCooldown } from "./kv-cache";
+import { suggestAll, type Suggestion } from "./compare/compare";
 import * as qf from "./qf/content";
 import type { Verse } from "./types";
 
 /**
- * The app's only route to content: single-request API functions behind one
- * per-process ContentCache.
+ * The app's only route to content: single-request API functions behind an
+ * age-limited cache. On Cloudflare Workers that cache is Workers KV
+ * (lib/kv-cache.ts: same guarantees, KV TTL instead of a sweep timer); in a
+ * plain Node process it is the in-memory ContentCache.
  *
  * Retention (QF Developer Terms: no caching beyond one week):
  * - refreshed in the background after 1 day;
  * - hard limit 6 days: older items are purged and never served; if the API
  *   cannot be reached by then, pages fail with a friendly error;
- * - a sweep every 15 minutes purges expired items even when nobody reads them;
- * - the cache lives only in this process's memory (never on disk), so a
- *   restart wipes it;
+ * - expired items are deleted even when nobody reads them: by the KV TTL on
+ *   Workers, by a 15-minute sweep in Node;
+ * - in Node the cache lives only in process memory (a restart wipes it); on
+ *   Workers it lives in KV, which deletes each entry at the age limit;
  * - pages that show content are rendered per request and sent no-store;
  * - every page and API response that carries content also carries WHEN that
  *   content was acquired (the oldest item used), so the browser can drop it
@@ -31,19 +36,49 @@ const SIX_DAYS = 6 * 24 * 3600 * 1000;
  * The age limit. QF_CONTENT_MAX_AGE_MS can only SHORTEN it (used by the
  * end-to-end test to exercise expiry in seconds); it can never exceed 6 days.
  */
-export const MAX_AGE_MS = Math.min(SIX_DAYS, Number(process.env.QF_CONTENT_MAX_AGE_MS) || SIX_DAYS);
-export const REFRESH_AFTER_MS = Math.min(24 * 3600 * 1000, Math.floor(MAX_AGE_MS / 2));
+export function maxAgeMs(): number {
+  return Math.min(SIX_DAYS, Number(process.env.QF_CONTENT_MAX_AGE_MS) || SIX_DAYS);
+}
+export function refreshAfterMs(): number {
+  return Math.min(24 * 3600 * 1000, Math.floor(maxAgeMs() / 2));
+}
 /** Bump when the shape of cached values changes. */
 const SCHEMA = 2;
 
+interface CacheLike {
+  get<T>(key: string, load: () => Promise<T>): Promise<T>;
+  getEntry<T>(key: string, load: () => Promise<T>): Promise<{ value: T; fetchedAt: number }>;
+}
+
 const GLOBAL = Symbol.for("murajaah.contentCache");
-type G = typeof globalThis & { [GLOBAL]?: ContentCache };
-const cache = ((globalThis as G)[GLOBAL] ??= new ContentCache({
-  refreshAfterMs: REFRESH_AFTER_MS,
-  maxAgeMs: MAX_AGE_MS,
-  maxEntries: 500,
-  sweepEveryMs: Math.min(15 * 60 * 1000, Math.floor(MAX_AGE_MS / 4)),
-}));
+const INFLIGHT = Symbol.for("murajaah.kvInflight");
+type G = typeof globalThis & { [GLOBAL]?: ContentCache; [INFLIGHT]?: Map<string, Promise<unknown>> };
+
+/** The cache for this request: KV on Workers, otherwise one in-memory cache per process (created lazily, so no timer runs at module load). */
+function cache(): CacheLike {
+  const cf = cfContext();
+  if (cf?.env.CONTENT_CACHE) {
+    return new KvContentCache({
+      kv: cf.env.CONTENT_CACHE,
+      refreshAfterMs: refreshAfterMs(),
+      maxAgeMs: maxAgeMs(),
+      waitUntil: (p) => cf.ctx.waitUntil(p),
+      inflight: ((globalThis as G)[INFLIGHT] ??= new Map()), // single-flight per isolate
+    });
+  }
+  return ((globalThis as G)[GLOBAL] ??= new ContentCache({
+    refreshAfterMs: refreshAfterMs(),
+    maxAgeMs: maxAgeMs(),
+    maxEntries: 500,
+    sweepEveryMs: Math.min(15 * 60 * 1000, Math.floor(maxAgeMs() / 4)),
+  }));
+}
+
+/** On Workers, the QF throttling cooldown is shared by all isolates through KV. */
+qf.setCooldownProvider(() => {
+  const kv = cfContext()?.env.CONTENT_CACHE;
+  return kv ? new KvCooldown(kv) : null;
+});
 
 function keyFor(resource: string, params: Array<string | number>): string {
   const c = qf.qf().config;
@@ -79,7 +114,7 @@ export async function trackAcquisition<T>(fn: () => Promise<T>): Promise<{ resul
 }
 
 async function content<T>(key: string, load: () => Promise<T>): Promise<T> {
-  const { value, fetchedAt } = await cache.getEntry(key, load);
+  const { value, fetchedAt } = await cache().getEntry(key, load);
   track(fetchedAt);
   return value;
 }
@@ -105,12 +140,11 @@ export async function getVerse(chapter: number, verse: number): Promise<Verse | 
  */
 export async function similarInSurah(chapter: number, verses: number): Promise<Record<string, Suggestion | undefined>> {
   // Derived (verse keys only): not tracked as content, but it expires with the same limit.
-  return cache.get(keyFor("similar", [chapter]), async () => {
+  return cache().get(keyFor("similar", [chapter]), async () => {
     const all = await getVerses(chapter, 1, verses);
-    return Object.fromEntries(all.map((v) => [v.key, suggestSimilar(v, all, { limit: 1 })[0]]));
+    const best = suggestAll(all, { limit: 1 });
+    return Object.fromEntries(all.map((v) => [v.key, best[v.key]?.[0]]));
   });
 }
 
-export function cacheStats() {
-  return cache.stats;
-}
+
