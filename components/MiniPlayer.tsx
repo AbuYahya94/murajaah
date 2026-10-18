@@ -32,7 +32,7 @@ export function MiniPlayer() {
           {a.repeat > 1 ? ` · ${Math.min(a.done + 1, a.repeat)} of ${a.repeat}` : ""}
         </span>
       </span>
-      <button type="button" className="btn btn-quiet btn-sm" onClick={cycleRepeat} aria-label={`Repeat: ${a.repeat} ${a.repeat === 1 ? "time" : "times"}. Change`}>
+      <button type="button" className="btn btn-quiet btn-sm" onClick={cycleRepeat} aria-label={`Repeat ${a.repeat}×, change`}>
         <Icon name="repeat" /> {a.repeat}×
       </button>
       <button type="button" className="icon-btn" onClick={stop} aria-label="Close player">

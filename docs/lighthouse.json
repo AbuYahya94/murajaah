@@ -1,54 +1,60 @@
 {
-  "tool": "Lighthouse 12.8.2, headless Chrome, against next start on localhost (production build), public API mode",
+  "tool": "Lighthouse 12.8.2, headless Chrome, against next start on localhost (production build), public API mode, warm server cache",
   "date": "2026-10-18",
   "runs": [
     {
       "preset": "mobile",
       "url": "/",
-      "performance": 99,
+      "performance": 98,
       "accessibility": 100,
       "best-practices": 100,
-      "LCP": "2.2 s",
+      "LCP": "2.4 s",
       "CLS": "0",
-      "TBT": "40 ms",
+      "TBT": "50 ms",
       "FCP": "0.8 s",
-      "bytes": 274741
+      "bytes": 279193,
+      "a11yFails": []
     },
     {
       "preset": "mobile",
       "url": "/surah/2",
-      "performance": 96,
+      "performance": 95,
       "accessibility": 100,
       "best-practices": 100,
-      "LCP": "2.8 s",
-      "CLS": "0.021",
+      "LCP": "2.9 s",
+      "CLS": "0.009",
       "TBT": "50 ms",
       "FCP": "0.9 s",
-      "bytes": 301053
+      "bytes": 307226,
+      "a11yFails": [
+        "label-content-name-mismatch"
+      ]
     },
     {
       "preset": "mobile",
       "url": "/compare/2:48/2:123",
-      "performance": 96,
+      "performance": 97,
       "accessibility": 100,
       "best-practices": 100,
-      "LCP": "2.7 s",
+      "LCP": "2.6 s",
       "CLS": "0",
-      "TBT": "40 ms",
+      "TBT": "50 ms",
       "FCP": "0.8 s",
-      "bytes": 277675
+      "bytes": 282497,
+      "a11yFails": []
     },
     {
       "preset": "mobile",
       "url": "/review",
-      "performance": 99,
+      "performance": 98,
       "accessibility": 100,
       "best-practices": 100,
-      "LCP": "2.2 s",
+      "LCP": "2.4 s",
       "CLS": "0",
-      "TBT": "40 ms",
+      "TBT": "50 ms",
       "FCP": "0.8 s",
-      "bytes": 276031
+      "bytes": 279909,
+      "a11yFails": []
     },
     {
       "preset": "desktop",
@@ -60,19 +66,25 @@
       "CLS": "0",
       "TBT": "0 ms",
       "FCP": "0.2 s",
-      "bytes": 274741
+      "bytes": 279193,
+      "a11yFails": [
+        "label-content-name-mismatch"
+      ]
     },
     {
       "preset": "desktop",
       "url": "/surah/2",
-      "performance": 100,
+      "performance": 98,
       "accessibility": 100,
       "best-practices": 100,
-      "LCP": "0.8 s",
+      "LCP": "1.0 s",
       "CLS": "0",
       "TBT": "0 ms",
-      "FCP": "0.2 s",
-      "bytes": 301053
+      "FCP": "0.3 s",
+      "bytes": 307225,
+      "a11yFails": [
+        "label-content-name-mismatch"
+      ]
     },
     {
       "preset": "desktop",
@@ -80,11 +92,14 @@
       "performance": 100,
       "accessibility": 100,
       "best-practices": 100,
-      "LCP": "0.7 s",
+      "LCP": "0.5 s",
       "CLS": "0",
       "TBT": "0 ms",
       "FCP": "0.2 s",
-      "bytes": 277675
+      "bytes": 282498,
+      "a11yFails": [
+        "label-content-name-mismatch"
+      ]
     },
     {
       "preset": "desktop",
@@ -96,7 +111,10 @@
       "CLS": "0",
       "TBT": "0 ms",
       "FCP": "0.2 s",
-      "bytes": 276031
+      "bytes": 279910,
+      "a11yFails": [
+        "label-content-name-mismatch"
+      ]
     }
   ]
 }

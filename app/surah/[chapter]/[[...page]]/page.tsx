@@ -102,14 +102,14 @@ export default async function SurahPage({ params }: { params: Promise<Params> })
           return (
             <li key={v.key} className="verse" id={`v${v.n}`}>
               <div className="verse-bar">
-                <a className="verse-key" href={`#v${v.n}`} aria-label={`Āyah ${v.key}`}>
+                <a className="verse-key" href={`#v${v.n}`}>
                   {v.key}
                 </a>
                 <PlayButton verseKey={v.key} src={audio[v.key]} reciter={RECITER} />
                 <ReviewToggle verseKey={v.key} />
                 <span className="spacer" />
                 {s ? (
-                  <Link className="similar-chip" prefetch={false} href={`/compare/${v.key}/${s.key}`} aria-label={`Similar wording: compare ${v.key} with ${s.key}`}>
+                  <Link className="similar-chip" prefetch={false} href={`/compare/${v.key}/${s.key}`} title={`Similar wording: compare ${v.key} with ${s.key}`}>
                     Similar: {s.key}
                   </Link>
                 ) : null}

@@ -31,7 +31,7 @@ const env = { ...process.env, QF_CONTENT_BASE: `http://localhost:${PROXY_PORT}`,
 
 const SESSION = ["/", "/surah/1", "/surah/2", "/surah/2/2", "/compare/2:48", "/compare/2:48/2:123", "/review"];
 const REVIEW_SEED = [
-  { key: "2:48", with: "2:123", added: "2026-10-18" },
+  { key: "2:48|2:123", added: "2026-10-18" },
   { key: "1:5", added: "2026-10-17" },
   { key: "2:255", added: "2026-10-16" },
 ];
@@ -68,7 +68,7 @@ function run(cmd, args) {
   });
 }
 async function startServer() {
-  const p = spawn("pnpm", ["exec", "next", "start", "-p", String(APP_PORT)], { env, stdio: "ignore" });
+  const p = spawn("pnpm", ["exec", "next", "start", "-p", String(APP_PORT)], { env, stdio: "ignore", detached: true });
   for (let i = 0; i < 60; i++) {
     try {
       if ((await fetch(APP + "/review")).ok) return p;
@@ -104,7 +104,7 @@ async function session(context, label) {
     take(); // isolate upstream calls per page
     pageBytes = {};
     await page.goto(APP + path, { waitUntil: "load" });
-    if (path === "/review") await page.waitForSelector(".verse .ayah", { timeout: 20000 });
+    if (path === "/review") await page.waitForSelector(".rehearse .ayah", { timeout: 20000 });
     await page.evaluate(() => document.fonts.ready);
     await new Promise((r) => setTimeout(r, 300));
     const nav = await page.evaluate(() => {
@@ -137,7 +137,7 @@ async function naiveBaseline() {
     "/surah/2/2": [`/verses/by_chapter/2?${q}&per_page=50&page=2`],
     "/compare/2:48": [`/verses/by_key/2:48?${q}`, ...[1, 2, 3, 4, 5, 6].map((p) => `/verses/by_chapter/2?words=true&per_page=50&page=${p}`)],
     "/compare/2:48/2:123": [`/verses/by_key/2:48?${q}`, `/verses/by_key/2:123?${q}`],
-    "/review": REVIEW_SEED.map((r) => `/verses/by_key/${r.key}?${q}`),
+    "/review": ["2:48", "2:123", "1:5", "2:255"].map((k) => `/verses/by_key/${k}?${q}`),
   };
   let requests = 0;
   let json = 0;
@@ -180,8 +180,7 @@ await run("pnpm", ["exec", "next", "build"]);
 result.build = { seconds: +((performance.now() - tb) / 1000).toFixed(1), ...take() };
 delete result.build.paths;
 
-rmSync(".next/cache/fetch-cache", { recursive: true, force: true }); // cold server data cache
-let server = await startServer();
+let server = await startServer(); // a new process starts with an empty content cache
 take();
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
 const ctx = await browser.createBrowserContext();
@@ -190,7 +189,7 @@ result.warm = await session(ctx, "second session: warm server cache, warm browse
 const ctx2 = await browser.createBrowserContext();
 result.newVisitor = await session(ctx2, "new visitor: warm server cache, empty browser cache");
 await browser.close();
-server.kill();
+process.kill(-server.pid, "SIGTERM");
 result.naive = await naiveBaseline();
 proxy.close();
 
