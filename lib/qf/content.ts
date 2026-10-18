@@ -1,7 +1,7 @@
 import { QfClient } from "./client.ts";
 import { audioUrl } from "./config.ts";
-import type { RawAudioFilesResponse, RawChaptersResponse, RawTranslationsResponse, RawVerse, RawVersesResponse } from "./types.ts";
-import type { Chapter, ChapterTranslation, Verse } from "../types.ts";
+import type { RawAudioFilesResponse, RawChaptersResponse, RawTafsirResourcesResponse, RawTafsirResponse, RawTranslationsResponse, RawVerse, RawVersesResponse } from "./types.ts";
+import type { Chapter, ChapterTranslation, Tafsir, TafsirResource, Verse } from "../types.ts";
 
 /**
  * Single-request content functions. They do not cache; lib/cached.ts wraps
@@ -113,4 +113,22 @@ export function plainText(html: string): string {
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/**
+ * Tafsirs offered in the comparison: one English (default) and Arabic ones.
+ * Only those the API lists are shown.
+ */
+export const TAFSIR_CHOICES = [169, 91, 16, 14] as const; // Ibn Kathir (Abridged, EN), al-Sa'di, al-Muyassar, Ibn Kathir (AR)
+export const DEFAULT_TAFSIR = 169;
+
+export async function getTafsirResources(client = qf()): Promise<TafsirResource[]> {
+  const res = await client.get<RawTafsirResourcesResponse>("/resources/tafsirs");
+  return res.tafsirs.map((t) => ({ id: t.id, name: t.translated_name?.name || t.name, author: t.author_name, language: t.language_name }));
+}
+
+export async function getTafsir(resourceId: number, key: string, client = qf()): Promise<Tafsir> {
+  const res = await client.get<RawTafsirResponse>(`/tafsirs/${resourceId}/by_ayah/${key}`);
+  const t = res.tafsir;
+  return { resourceId: t.resource_id, name: t.translated_name?.name || t.resource_name, covers: Object.keys(t.verses ?? {}), html: t.text ?? "" };
 }

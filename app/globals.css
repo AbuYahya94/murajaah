@@ -1257,3 +1257,239 @@ html[data-content-expired="true"] main {
     white-space: nowrap;
   }
 }
+
+/* Understand & reflect */
+.section-title {
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+.section-lede {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0.25rem 0 1rem;
+  max-width: 46rem;
+}
+.tafsir-picker {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+.tafsir-picker .field {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tafsir-picker select {
+  max-width: 17rem;
+}
+.tafsir-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 900px) {
+  .tafsir-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.tafsir-col {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem 1.25rem;
+  min-width: 0;
+}
+.tafsir-head h3 {
+  font-size: 1rem;
+}
+.tafsir-head .attribution {
+  margin-top: 0.1rem;
+}
+.tafsir-covers {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-2);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.6rem;
+}
+.mentions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin: 0.75rem 0;
+  font-size: 0.8rem;
+}
+.mentions-label {
+  color: var(--muted);
+  font-weight: 600;
+}
+.mention-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid var(--border);
+}
+a.mention-chip:hover {
+  border-color: var(--accent);
+}
+.mention-chip.is-none {
+  color: var(--faint);
+  border-style: dashed;
+}
+.ar-chip {
+  font-family: var(--font-quran);
+  font-size: 1.15rem;
+  line-height: 1.9;
+}
+.mention-count {
+  font-variant-numeric: tabular-nums;
+}
+.tafsir-text {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+.tafsir-text p {
+  margin: 0 0 0.75rem;
+}
+.tafsir-h {
+  font-size: 0.95rem;
+  color: var(--text);
+  margin: 0.25rem 0 0.5rem;
+}
+.tafsir-ar,
+.tafsir-text.is-ar {
+  font-family: var(--font-quran), "Noto Naskh Arabic", "Geeza Pro", serif;
+}
+.tafsir-ar {
+  font-size: 1.2em;
+  line-height: 2.1;
+}
+.tafsir-text.is-ar {
+  font-size: 1.15rem;
+  line-height: 2.2;
+  text-align: right;
+}
+.tafsir-quote {
+  font-family: var(--font-quran), "Noto Naskh Arabic", serif;
+  font-size: 1.25rem;
+  line-height: 2.2;
+  text-align: right;
+  direction: rtl;
+  color: var(--text);
+}
+.mention {
+  background: var(--chg-bg);
+  color: inherit;
+  border-radius: 4px;
+  box-shadow: inset 0 -2px 0 var(--chg-line);
+  scroll-margin-top: 6rem;
+}
+.mention:target {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tafsir-more summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+  font-size: 0.9rem;
+  margin: 0.25rem 0 0.75rem;
+  list-style: none;
+}
+.tafsir-more summary::-webkit-details-marker {
+  display: none;
+}
+.tafsir-more[open] summary {
+  display: none;
+}
+.ar-inline-sm {
+  font-family: var(--font-quran);
+  font-size: 1.1em;
+}
+.reflect-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+  margin-top: 0.75rem;
+}
+@media (min-width: 900px) {
+  .reflect-grid {
+    grid-template-columns: 1fr 2fr;
+  }
+}
+.reflect-links ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.reflect-links a {
+  font-weight: 500;
+}
+.pair-note {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  display: grid;
+  gap: 0.6rem;
+}
+.pair-note-label {
+  font-weight: 600;
+}
+.prompts {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  display: grid;
+  gap: 0.15rem;
+}
+.pair-note-input {
+  width: 100%;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.75rem;
+  resize: vertical;
+}
+.pair-note-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+.review-note {
+  margin-top: 0.75rem;
+  border-left: 3px solid var(--wm-gold);
+  background: var(--surface);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 0.6rem 0.9rem;
+  white-space: pre-wrap;
+}
+.review-note-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+
+.mentions-none {
+  color: var(--muted);
+}

@@ -28,8 +28,8 @@ export default function Privacy() {
       <p>We have no accounts and no sign-in, set no cookies, and run no analytics or advertising code.</p>
       <ul>
         <li>
-          <strong>Your review list and reading preferences.</strong> The āyāt and pairs you save, the dates you added or revised them, and your settings
-          (translation, density, hide text). <em>Where:</em> only in your browser&apos;s local storage. <em>Why:</em> the Review page and your reading settings. We do not
+          <strong>Your review list, notes and reading preferences.</strong> The āyāt and pairs you save, the dates you added or revised them, the private
+          notes you write on pairs, and your settings (translation, density, hide text). <em>Where:</em> only in your browser&apos;s local storage. <em>Why:</em> the Review page and your reading settings. We do not
           receive or keep this list.
         </li>
         <li>

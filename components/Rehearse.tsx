@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Verse } from "@/lib/types";
 import { Ayah } from "./Ayah";
 import { Icon } from "./Icon";
@@ -13,7 +13,20 @@ const RECITER = "Mishari Rashid al-‘Afasy";
  * its shape as a soft bar), and can be revealed word by word or all at once.
  * The translation appears only once the whole āyah is revealed.
  */
-export function Rehearse({ verse, translation, conceal, label }: { verse: Verse; translation?: string | null; conceal: boolean; label?: string }) {
+export function Rehearse({
+  verse,
+  translation,
+  conceal,
+  label,
+  onRevealed,
+}: {
+  verse: Verse;
+  translation?: string | null;
+  conceal: boolean;
+  label?: string;
+  /** Told whether the whole āyah is showing. */
+  onRevealed?: (all: boolean) => void;
+}) {
   const total = verse.words.length;
   const [shown, setShown] = useState(conceal ? 0 : total);
   const [prevConceal, setPrevConceal] = useState(conceal);
@@ -23,6 +36,9 @@ export function Rehearse({ verse, translation, conceal, label }: { verse: Verse;
     setShown(conceal ? 0 : total);
   }
   const all = shown >= total;
+  useEffect(() => {
+    onRevealed?.(all);
+  }, [all, onRevealed]);
   return (
     <div className="rehearse">
       {label ? <p className="rehearse-label">{label}</p> : null}

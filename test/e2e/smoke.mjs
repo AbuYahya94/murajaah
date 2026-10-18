@@ -138,6 +138,30 @@ try {
   await page.goto(APP + "/compare/2:48/2:123", { waitUntil: "load" });
   await harvest();
 
+  // Understand: tafsir for both āyāt, and the differing words found in it.
+  const tafsirCols = await page.$$eval(".tafsir-col", (cols) => cols.map((c) => (c.querySelector(".tafsir-text")?.textContent ?? "").length));
+  check("tafsir loads for both āyāt (verbatim, attributed)", tafsirCols.length === 2 && tafsirCols.every((n) => n > 100) && !!(await page.$(".tafsir-col .attribution")), tafsirCols.join(","));
+  const findChip = await page.$("#understand a.mention-chip");
+  const target = findChip ? await findChip.evaluate((a) => a.getAttribute("href")) : null;
+  if (findChip) await findChip.click();
+  await sleep(300);
+  const jumped = await page.evaluate(() => {
+    const t = document.querySelector(":target");
+    return t ? t.tagName + "." + t.className : null;
+  });
+  check("a differing word is found in the tafsir, highlighted, and the jump link lands on it", !!target && jumped === "MARK.mention", `${target} -> ${jumped}`);
+
+  // Reflect: a private note on the pair persists across reloads.
+  await page.goto(APP + "/compare/2:48/2:123#reflect", { waitUntil: "load" });
+  await page.type("#pair-note", "Shafaah comes first in the earlier one.");
+  await sleep(900);
+  await page.reload({ waitUntil: "load" });
+  await page.waitForSelector("#pair-note");
+  const noteVal = await page.$eval("#pair-note", (t) => t.value);
+  check("the pair note is saved locally and survives reload", noteVal === "Shafaah comes first in the earlier one.", noteVal);
+  const reflectLinks = await page.$$eval('#reflect a[href*="/reflections"]', (as) => as.map((a) => a.getAttribute("href")));
+  check("reflection links point at the right verse pages", reflectLinks.join(" ") === "https://quran.com/2/48/reflections https://quran.com/2/123/reflections", reflectLinks.join(" "));
+
   // 3. Review list: add with keyboard, reload, persists
   await page.focus('.compare-card button[aria-label="Review 2:48 again"]');
   await page.keyboard.press("Space");
@@ -161,6 +185,14 @@ try {
   await (await firstRehearse.$$(".rehearse-bar button.btn"))[0].click(); // Next word
   const hidden1 = await firstRehearse.$$eval(".concealed", (l) => l.length);
   check("rehearsal starts concealed and reveals word by word", hidden0 > 0 && hidden1 === hidden0 - 1, `${hidden0} -> ${hidden1}`);
+  // Reveal both āyāt of the pair: the note written on the comparison appears.
+  for (const r of await item.$$(".rehearse")) {
+    const btns = await r.$$(".rehearse-bar button.btn");
+    for (const b of btns) if (/Show all/.test(await b.evaluate((e) => e.textContent))) await b.click();
+  }
+  await sleep(300);
+  const reviewNote = await item.$eval(".review-note", (e) => e.textContent).catch(() => null);
+  check("after both āyāt are revealed, Review shows the pair note", !!reviewNote && reviewNote.includes("Shafaah comes first"), String(reviewNote));
   const markBtn = await page.$$eval(".review-item .chips button", (bs) => bs.findIndex((b) => /Mark revised/.test(b.textContent)));
   await (await page.$$(".review-item .chips button"))[markBtn].click();
   const revised = await page.$$eval(".review-item .chips button", (bs) => bs.some((b) => /Revised today/.test(b.textContent)));
@@ -311,8 +343,8 @@ try {
   await page.goto(APP + "/privacy", { waitUntil: "load" });
   await page.click("#delete-my-data button");
   await page.click('#delete-my-data button.btn-primary');
-  const left = await page.evaluate(() => localStorage.getItem("murajaah:review:v1"));
-  check("'Delete my data' removes the stored list", left === null, String(left));
+  const left = await page.evaluate(() => [localStorage.getItem("murajaah:review:v1"), localStorage.getItem("murajaah:notes:v1")]);
+  check("'Delete my data' removes the stored list and notes", left[0] === null && left[1] === null, JSON.stringify(left));
   await harvest();
 
   // 10. Dead links

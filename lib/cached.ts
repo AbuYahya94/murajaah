@@ -88,6 +88,8 @@ export const getChapters = () => content(keyFor("chapters", []), () => qf.getCha
 export const getVerseBlock = (chapter: number, block: number) => content(keyFor("verse-block", [chapter, block]), () => qf.getVerseBlock(chapter, block));
 export const getAudioBlock = (chapter: number, block: number) => content(keyFor("audio-block", [chapter, block]), () => qf.getAudioBlock(chapter, block));
 export const getChapterTranslation = (chapter: number) => content(keyFor("translation", [chapter]), () => qf.getChapterTranslation(chapter));
+export const getTafsirResources = () => content(keyFor("tafsir-resources", []), () => qf.getTafsirResources());
+export const getTafsir = (resourceId: number, key: string) => content(keyFor("tafsir", [resourceId, key]), () => qf.getTafsir(resourceId, key));
 
 export function getVerses(chapter: number, from: number, to: number): Promise<Verse[]> {
   return qf.versesFrom(getVerseBlock, chapter, from, to);

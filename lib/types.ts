@@ -36,3 +36,19 @@ export interface ChapterTranslation {
   /** Plain text, index = verse number - 1. */
   texts: string[];
 }
+
+export interface TafsirResource {
+  id: number;
+  name: string;
+  author: string;
+  language: "english" | "arabic" | string;
+}
+
+export interface Tafsir {
+  resourceId: number;
+  name: string;
+  /** Verse keys this passage covers (a passage can explain several āyāt together). */
+  covers: string[];
+  /** Raw HTML from the API; parsed to plain text runs for display (lib/tafsir/parse.ts). */
+  html: string;
+}

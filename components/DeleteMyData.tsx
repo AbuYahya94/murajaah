@@ -19,7 +19,7 @@ export function DeleteMyData() {
       )}
       {state === "confirm" && (
         <div className="chips" role="group" aria-label="Confirm deletion">
-          <span>Delete your review list and preferences from this browser?</span>
+          <span>Delete your review list, notes and preferences from this browser?</span>
           <button type="button" className="btn btn-primary" onClick={run}>
             Yes, delete
           </button>

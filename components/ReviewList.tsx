@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { isPair, markRevised, ordered, remove, today, versesOf } from "@/lib/review/queue";
-import { updatePrefs, updateQueue, usePrefs, useQueue, useStorageHealthy } from "@/lib/review/store";
+import { updatePrefs, updateQueue, useNotes, usePrefs, useQueue, useStorageHealthy } from "@/lib/review/store";
 import type { Verse } from "@/lib/types";
 import { useHydrated } from "./hooks";
 import { Icon } from "./Icon";
@@ -21,6 +21,10 @@ export function ReviewList() {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const hydrated = useHydrated();
+  const notes = useNotes();
+  // Which āyāt are fully revealed, per item ("itemKey|verseKey"): a pair's note appears once both are.
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const onRevealed = useCallback((id: string, all: boolean) => setRevealed((r) => (r[id] === all ? r : { ...r, [id]: all })), []);
   const [maxAgeMs, setMaxAgeMs] = useState<number | null>(null);
 
   // Browser-side age limit: drop any āyah whose content reached the limit, so
@@ -139,10 +143,19 @@ export function ReviewList() {
               </div>
               {keys.map((k) => {
                 const loaded = byKey[k];
-                if (loaded?.verse) return <Rehearse key={k} verse={loaded.verse} translation={loaded.translation} conceal={conceal} label={pair ? k : undefined} />;
+                if (loaded?.verse)
+                  return (
+                    <RehearseItem key={k} id={`${item.key}|${k}`} verse={loaded.verse} translation={loaded.translation} conceal={conceal} label={pair ? k : undefined} onRevealed={onRevealed} />
+                  );
                 if (loaded?.error) return <p key={k} className="muted">{k} is not available in this environment.</p>;
                 return <div key={k} className="skeleton" style={{ minHeight: "5rem", margin: "0.5rem 0" }} aria-hidden="true" />;
               })}
+              {pair && notes[item.key] && keys.every((k) => revealed[`${item.key}|${k}`]) ? (
+                <p className="review-note">
+                  <span className="review-note-label">Your note</span>
+                  {notes[item.key]!.text}
+                </p>
+              ) : null}
               <div className="chips" style={{ marginTop: "0.5rem" }}>
                 <button type="button" className={`btn btn-sm${revisedToday ? " btn-quiet" : ""}`} aria-pressed={revisedToday} onClick={() => updateQueue((q) => markRevised(q, item.key, day))} disabled={revisedToday}>
                   <Icon name="check" />
@@ -175,4 +188,20 @@ function friendly(date: string, day: string): string {
   if (date === day) return "today";
   const [y, m, d] = date.split("-").map(Number);
   return new Date(y!, m! - 1, d!).toLocaleDateString("en", { day: "numeric", month: "short" });
+}
+
+function RehearseItem({
+  id,
+  onRevealed,
+  ...rest
+}: {
+  id: string;
+  verse: Verse;
+  translation?: string | null;
+  conceal: boolean;
+  label?: string;
+  onRevealed: (id: string, all: boolean) => void;
+}) {
+  const report = useCallback((all: boolean) => onRevealed(id, all), [id, onRevealed]);
+  return <Rehearse {...rest} onRevealed={report} />;
 }
