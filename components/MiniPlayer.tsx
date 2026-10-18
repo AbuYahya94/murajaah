@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { cycleRepeat, pause, stop, toggle, useAudio } from "./audio";
+import { cancel, cycleRepeat, stop, toggle, useAudio } from "./audio";
 import { Icon } from "./Icon";
 
 const RECITER = "Mishari Rashid al-‘Afasy";
@@ -15,11 +15,12 @@ export function MiniPlayer() {
   useEffect(() => {
     if (path !== first.current) {
       first.current = path;
-      pause();
+      cancel(); // abort any pending lookup and pause
     }
   }, [path]);
   if (!a.key) return null;
   const playing = a.status === "playing" || a.status === "loading";
+  // The label is the player's own key, which only ever names the loaded or loading āyah.
   return (
     <div className="mini-player" role="region" aria-label="Audio player">
       <button type="button" className="icon-btn" onClick={() => toggle(a.key!)} aria-label={`${playing ? "Pause" : "Play"} ${a.key}`}>
