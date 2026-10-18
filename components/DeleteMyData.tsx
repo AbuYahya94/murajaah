@@ -1,24 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { clearAll } from "@/lib/review/store";
 import { useHydrated } from "./hooks";
 
-const KEYS = ["murajaah:review:v1", "murajaah:prefs:v1"];
-
-/** "Delete my data": removes everything this app stored in this browser. */
+/** "Delete my data": removes everything this app stored, persistent and in-session, and says exactly what happened. */
 export function DeleteMyData() {
   const hydrated = useHydrated();
-  const [state, setState] = useState<"idle" | "confirm" | "done" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "confirm" | "done" | "partial">("idle");
   if (!hydrated) return null;
-  const run = () => {
-    try {
-      for (const k of KEYS) window.localStorage.removeItem(k);
-      setState("done");
-      window.dispatchEvent(new StorageEvent("storage", { key: KEYS[0] }));
-    } catch {
-      setState("failed");
-    }
-  };
+  const run = () => setState(clearAll().persistent ? "done" : "partial");
   return (
     <div className="delete-data" id="delete-my-data">
       {state === "idle" && (
@@ -38,7 +29,12 @@ export function DeleteMyData() {
         </div>
       )}
       {state === "done" && <p role="status">Deleted. This browser now holds nothing from Murāja‘ah.</p>}
-      {state === "failed" && <p role="alert">This browser blocked access to its storage. Clear this site&apos;s data in your browser settings instead.</p>}
+      {state === "partial" && (
+        <p role="alert">
+          Cleared from this session, but this browser blocked access to its storage, so a saved copy may remain. Clear this site&apos;s data in your browser settings
+          to finish.
+        </p>
+      )}
     </div>
   );
 }

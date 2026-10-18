@@ -114,3 +114,34 @@ export function updatePrefs(patch: Partial<Prefs>) {
   lastWriteFailed = !write(PREFS_KEY, JSON.stringify({ ...getPrefs(), ...patch }));
   emit();
 }
+
+export interface ClearResult {
+  /** localStorage entries removed (false if the browser blocked access). */
+  persistent: boolean;
+}
+
+/**
+ * "Delete my data": removes the review list and preferences from BOTH places
+ * they can live (localStorage and this session's fallback map), resets the
+ * cached snapshots and notifies every view. Reports whether the persistent
+ * removal succeeded so the UI can say exactly what happened.
+ */
+export function clearAll(): ClearResult {
+  memory.delete(QUEUE_KEY);
+  memory.delete(PREFS_KEY);
+  let persistent = true;
+  try {
+    window.localStorage.removeItem(QUEUE_KEY);
+    window.localStorage.removeItem(PREFS_KEY);
+  } catch {
+    persistent = false;
+  }
+  queueCache = { raw: null, value: [] };
+  prefsCache = { raw: null, value: DEFAULT_PREFS };
+  lastWriteFailed = false;
+  emit();
+  return { persistent };
+}
+
+/** Current snapshots, for tests and non-React callers. */
+export const snapshot = () => ({ queue: getQueue(), prefs: getPrefs() });
