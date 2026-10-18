@@ -114,8 +114,10 @@ export class QfClient {
   private async request<T>(url: string, path: string): Promise<T> {
     let refreshedToken = false;
     for (let attempt = 0; ; attempt++) {
-      // Only first attempts check: a request that was itself told to wait has waited.
-      if (attempt === 0) this.checkCooldown(path);
+      // Before EVERY upstream attempt, including retries after sleeping: another
+      // request may have been told to wait meanwhile. (A request that waited out
+      // its own Retry-After finds the cooldown already over.)
+      this.checkCooldown(path);
       let res: Response;
       try {
         const headers: Record<string, string> = { accept: "application/json" };
@@ -180,7 +182,7 @@ export class QfClient {
     const { authBase, clientId, clientSecret } = this.config;
     const path = "/oauth2/token";
     for (let attempt = 0; ; attempt++) {
-      if (attempt === 0) this.checkCooldown(path);
+      this.checkCooldown(path);
       let res: Response;
       try {
         this.stats.tokenRequests++;

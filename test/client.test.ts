@@ -20,6 +20,7 @@ function setup(config: QfConfig, responder: (url: string, init?: RequestInit) =>
     },
     sleep: async (ms) => {
       sleeps.push(ms);
+      now += ms; // time passes while a request waits
     },
     now: () => now,
     random: () => 1,
@@ -98,12 +99,20 @@ describe("QfClient (public endpoint)", () => {
     await expect(client.get("/z")).resolves.toEqual({ ok: 1 });
   });
 
-  it("gives up after maxRetries with a typed error", async () => {
-    const { client, calls } = setup(PUBLIC, () => json({}, 429));
+  it("gives up after maxRetries with a typed error (5xx)", async () => {
+    const { client, calls } = setup(PUBLIC, () => json({}, 503));
     const err = (await client.get("/x").catch((e: unknown) => e)) as QfError;
     expect(err).toBeInstanceOf(QfError);
-    expect(err.status).toBe(429);
+    expect(err.status).toBe(503);
     expect(calls).toHaveLength(4);
+  });
+
+  it("a bare 429 is not hammered: the shared cooldown stops the retry", async () => {
+    const { client, calls } = setup(PUBLIC, () => json({}, 429));
+    const err = (await client.get("/x").catch((e: unknown) => e)) as QfError;
+    expect(err.status).toBe(429);
+    expect(calls).toHaveLength(1);
+    expect(err.retryAfterMs).toBeGreaterThan(29_000);
   });
 
   it("does not retry other 4xx", async () => {
@@ -137,6 +146,39 @@ describe("QfClient (public endpoint)", () => {
     );
     await Promise.all(Array.from({ length: 8 }, (_, i) => client.get(`/x${i}`)));
     expect(peak).toBe(2);
+  });
+});
+
+describe("QfClient shared cooldown during retries (review 3)", () => {
+  it("a request sleeping before its retry re-checks the cooldown another request set meanwhile", async () => {
+    let now = 0;
+    const urls: string[] = [];
+    let wake: (() => void) | null = null;
+    const client = new QfClient({
+      config: PUBLIC,
+      now: () => now,
+      random: () => 1,
+      sleep: (ms) =>
+        new Promise<void>((r) => {
+          wake = () => {
+            now += ms;
+            r();
+          };
+        }),
+      fetch: async (url) => {
+        urls.push(url);
+        if (url.endsWith("/a")) return json({}, 503); // /a will back off ~400 ms
+        return json({}, 429, { "retry-after": "300" }); // /b: QF says wait 5 minutes
+      },
+    });
+    const a = client.get("/a").catch((e: unknown) => e as QfError);
+    await new Promise((r) => setTimeout(r, 0)); // /a is now sleeping
+    await client.get("/b").catch(() => {}); // sets the shared cooldown
+    wake!(); // /a wakes after 400 ms
+    const err = await a;
+    expect(urls.filter((u) => u.endsWith("/a"))).toHaveLength(1); // no second upstream attempt
+    expect(err).toBeInstanceOf(QfError);
+    expect((err as QfError).retryAfterMs).toBeGreaterThan(299_000);
   });
 });
 
