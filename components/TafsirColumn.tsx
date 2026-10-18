@@ -74,7 +74,7 @@ export function TafsirColumn({ verse, tafsir, resource, terms, idPrefix }: { ver
         {terms.some((_, t) => counts[t]) ? (
           terms.map((term, t) =>
             counts[t] ? (
-              <a key={t} className="mention-chip" href={`#${idPrefix}-t${t}`} aria-label={`Jump to the first mention, ${counts[t]} in total`}>
+              <a key={t} className="mention-chip" href={`#${idPrefix}-t${t}`} aria-label={`${term}, ${counts[t]} ${counts[t] === 1 ? "mention" : "mentions"}, jump to the first`}>
                 <span lang="ar" dir="rtl" className="ar-chip">
                   {term}
                 </span>{" "}
