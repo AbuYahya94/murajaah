@@ -13,7 +13,7 @@
  * the token, 401 and outage checks each need data not yet in the cache.
  */
 import { spawn } from "node:child_process";
-import { rmSync } from "node:fs";
+import { openSync, rmSync } from "node:fs";
 import puppeteer from "puppeteer-core";
 import { startStandIn } from "./standin-gateway.mjs";
 
@@ -51,7 +51,20 @@ await new Promise((resolve, reject) => {
 check("production build succeeds in pre-live mode (no content is fetched or stored at build)", (await gw("/__stats")).contentRequests === 0);
 
 async function startApp() {
-  const proc = spawn("pnpm", ["exec", "next", "start", "-p", String(PORT)], { env, stdio: "ignore" });
+  try {
+    await fetch(APP + "/privacy");
+    throw new Error(`port ${PORT} is already in use; stop that server first`);
+  } catch (e) {
+    if (String(e.message).startsWith("port")) throw e;
+  }
+  // Own process group, so stopping it also stops the next-server child.
+  const log = openSync(process.env.E2E_SERVER_LOG ?? "/dev/null", "a");
+  const proc = spawn("pnpm", ["exec", "next", "start", "-p", String(PORT)], { env, stdio: ["ignore", log, log], detached: true });
+  proc.stop = () => {
+    try {
+      process.kill(-proc.pid, "SIGTERM");
+    } catch {}
+  };
   for (let i = 0; i < 80; i++) {
     try {
       if ((await fetch(APP + "/privacy")).ok) return proc;
@@ -133,9 +146,10 @@ try {
   await page.reload({ waitUntil: "load" });
   await page.waitForSelector(".rehearse .ayah", { timeout: 20000 });
   const item = (await page.$$(".review-item"))[0];
-  const hidden0 = await item.$$eval(".rehearse:first-of-type .concealed", (l) => l.length);
-  await (await item.$$(".rehearse-bar button.btn"))[0].click(); // Next word
-  const hidden1 = await item.$$eval(".rehearse:first-of-type .concealed", (l) => l.length);
+  const firstRehearse = (await item.$$(".rehearse"))[0];
+  const hidden0 = await firstRehearse.$$eval(".concealed", (l) => l.length);
+  await (await firstRehearse.$$(".rehearse-bar button.btn"))[0].click(); // Next word
+  const hidden1 = await firstRehearse.$$eval(".concealed", (l) => l.length);
   check("rehearsal starts concealed and reveals word by word", hidden0 > 0 && hidden1 === hidden0 - 1, `${hidden0} -> ${hidden1}`);
   const markBtn = await page.$$eval(".review-item .chips button", (bs) => bs.findIndex((b) => /Mark revised/.test(b.textContent)));
   await (await page.$$(".review-item .chips button"))[markBtn].click();
@@ -183,16 +197,28 @@ try {
 
   // 8. API down with nothing cached: fail closed with a friendly error, then retry.
   const errorsBefore = consoleErrors.length;
-  app.kill();
+  app.stop();
+  for (let i = 0; i < 40; i++) {
+    try {
+      await fetch(APP + "/privacy");
+      await sleep(250);
+    } catch {
+      break; // port closed: the old server is gone
+    }
+  }
   await gw("/__mode?m=down");
   app = await startApp();
-  await page.goto(APP + "/surah/1", { waitUntil: "load" });
-  const alert = await page.$eval("[role=alert] h1", (h) => h.textContent).catch(() => null);
-  check("API outage with no fresh copy shows an error, not content", alert === "The Quran API did not answer" && !(await page.$("li.verse")), alert ?? "no alert");
+  // A new visitor (fresh browser context), so nothing can come from this tab's history.
+  const visitor = await (await browser.createBrowserContext()).newPage();
+  await visitor.goto(APP + "/surah/1", { waitUntil: "load" });
+  await visitor.waitForSelector("[role=alert] h1", { timeout: 15000 }).catch(() => {});
+  const alert = await visitor.$eval("[role=alert] h1", (h) => h.textContent).catch(() => null);
+  check("API outage with no fresh copy shows an error, not content", alert === "The Quran API did not answer" && !(await visitor.$("li.verse")), alert ?? "no alert");
   await gw("/__mode?m=up");
-  await page.click("[role=alert] button");
-  await page.waitForSelector("li.verse", { timeout: 20000 }).catch(() => {});
-  check("Try again recovers once the API is back", !!(await page.$("li.verse")));
+  await visitor.click("[role=alert] button");
+  await visitor.waitForSelector("li.verse", { timeout: 20000 }).catch(() => {});
+  check("Try again recovers once the API is back", !!(await visitor.$("li.verse")));
+  await visitor.close();
   consoleErrors = consoleErrors.slice(0, errorsBefore); // errors during the forced outage are expected
 
   // 9. Offline notice
@@ -218,7 +244,7 @@ try {
   check("smoke run completed", false, e.message);
 } finally {
   await browser.close();
-  app.kill();
+  app.stop();
   gateway.close();
 }
 console.log(results.join("\n"));

@@ -25,11 +25,16 @@ function parsePage(page: string[] | undefined): number {
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+  // Metadata must never fail the page: if the API is down, the page body shows the error state.
   const { chapter, page } = await params;
-  const c = await chapterOr404(Number(chapter));
-  const p = parsePage(page);
+  const p = page?.length === 1 && /^\d+$/.test(page[0]!) ? Number(page[0]) : 1;
   const from = (p - 1) * VERSE_BLOCK + 1;
-  return { title: `${c.name} ${c.id}:${from}–${Math.min(c.verses, from + VERSE_BLOCK - 1)}` };
+  try {
+    const c = await chapterOr404(Number(chapter));
+    return { title: `${c.name} ${c.id}:${from}–${Math.min(c.verses, from + VERSE_BLOCK - 1)}` };
+  } catch {
+    return { title: `Surah ${chapter}` };
+  }
 }
 
 export default async function SurahPage({ params }: { params: Promise<Params> }) {
