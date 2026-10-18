@@ -76,6 +76,28 @@ describe("QfClient (public endpoint)", () => {
     expect(sleeps).toEqual([]);
   });
 
+  it("shares the cooldown: after Retry-After: 300, two immediate calls make zero upstream requests", async () => {
+    const { client, calls, advance } = setup(PUBLIC, () => json({}, 429, { "retry-after": "300" }));
+    await client.get("/x").catch(() => {});
+    expect(calls).toHaveLength(1);
+    const errs = (await Promise.all([client.get("/a").catch((e: unknown) => e), client.get("/b").catch((e: unknown) => e)])) as QfError[];
+    expect(calls).toHaveLength(1);
+    expect(errs.map((e) => e.retryAfterMs)).toEqual([300_000, 300_000]);
+    advance(300_000);
+    await client.get("/c").catch(() => {});
+    expect(calls).toHaveLength(2);
+  });
+
+  it("a 429 without Retry-After still cools down for a default period", async () => {
+    let n = 0;
+    const { client, calls, advance } = setup(PUBLIC, () => (++n === 1 ? json({}, 429) : json({ ok: 1 })), { maxRetries: 0 });
+    await client.get("/x").catch(() => {});
+    await client.get("/y").catch(() => {});
+    expect(calls).toHaveLength(1);
+    advance(30_000);
+    await expect(client.get("/z")).resolves.toEqual({ ok: 1 });
+  });
+
   it("gives up after maxRetries with a typed error", async () => {
     const { client, calls } = setup(PUBLIC, () => json({}, 429));
     const err = (await client.get("/x").catch((e: unknown) => e)) as QfError;
@@ -171,6 +193,15 @@ describe("QfClient (client credentials)", () => {
     });
     expect(await client.get("/a")).toEqual({ token: "t3" });
     expect(sleeps).toEqual([2000, 800]);
+  });
+
+  it("a throttled token endpoint makes content calls fail fast too", async () => {
+    const { client, calls } = setup(PRELIVE, (url) => (url.endsWith("/oauth2/token") ? json({}, 429, { "retry-after": "120" }) : json({ ok: 1 })));
+    await client.get("/a").catch(() => {});
+    const before = calls.length;
+    const err = (await client.get("/b").catch((e: unknown) => e)) as QfError;
+    expect(calls.length).toBe(before);
+    expect(err.retryAfterMs).toBe(120_000);
   });
 
   it("surfaces a failed token request", async () => {

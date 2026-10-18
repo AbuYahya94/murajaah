@@ -36,6 +36,8 @@ const RETRYABLE = new Set([408, 425, 429, 500, 502, 503, 504]);
  * with QfError.retryAfterMs so the UI can say how long to wait.
  */
 export const MAX_RETRY_AFTER_MS = 10_000;
+/** Cooldown after a 429 that carries no Retry-After. */
+export const DEFAULT_429_COOLDOWN_MS = 30_000;
 
 /**
  * Small typed client for the Quran Foundation Content API (and the public v4
@@ -60,10 +62,16 @@ export class QfClient {
   private token: { value: string; expiresAt: number } | null = null;
   private tokenInFlight: Promise<string> | null = null;
   private active = 0;
+  /**
+   * Shared across every request on this client (one per server process):
+   * after QF says "wait" (429, or Retry-After), all content and token calls
+   * fail fast until this time, without contacting QF.
+   */
+  private cooldownUntil = 0;
   private queue: Array<() => void> = [];
 
   /** Network requests actually sent (not cache hits). Used for measurements. */
-  readonly stats = { requests: 0, retries: 0, tokenRequests: 0 };
+  readonly stats = { requests: 0, retries: 0, tokenRequests: 0, cooledDown: 0 };
 
   constructor(opts: QfClientOptions = {}) {
     this.config = opts.config ?? resolveConfig();
@@ -87,9 +95,27 @@ export class QfClient {
     return this.withSlot(() => this.request<T>(url.toString(), path));
   }
 
+  /** Fail fast while QF's requested wait is in effect. */
+  private checkCooldown(path: string) {
+    const left = this.cooldownUntil - this.now();
+    if (left > 0) {
+      this.stats.cooledDown++;
+      throw new QfError(`Quran API asked us to wait; ${Math.ceil(left / 1000)} s left (${path})`, 429, path, left);
+    }
+  }
+
+  /** Remember QF's requested wait for everyone. */
+  private noteThrottle(res: Response) {
+    const asked = this.retryAfter(res.headers.get("retry-after"));
+    const wait = asked ?? (res.status === 429 ? DEFAULT_429_COOLDOWN_MS : null);
+    if (wait !== null) this.cooldownUntil = Math.max(this.cooldownUntil, this.now() + wait);
+  }
+
   private async request<T>(url: string, path: string): Promise<T> {
     let refreshedToken = false;
     for (let attempt = 0; ; attempt++) {
+      // Only first attempts check: a request that was itself told to wait has waited.
+      if (attempt === 0) this.checkCooldown(path);
       let res: Response;
       try {
         const headers: Record<string, string> = { accept: "application/json" };
@@ -109,6 +135,7 @@ export class QfClient {
 
       if (res.ok) return (await res.json()) as T;
 
+      if (res.status === 429 || res.headers.has("retry-after")) this.noteThrottle(res);
       if (res.status === 401 && this.config.mode !== "public" && !refreshedToken) {
         refreshedToken = true;
         this.token = null;
@@ -153,6 +180,7 @@ export class QfClient {
     const { authBase, clientId, clientSecret } = this.config;
     const path = "/oauth2/token";
     for (let attempt = 0; ; attempt++) {
+      if (attempt === 0) this.checkCooldown(path);
       let res: Response;
       try {
         this.stats.tokenRequests++;
@@ -172,6 +200,7 @@ export class QfClient {
         await this.backoff(attempt, null, path);
         continue;
       }
+      if (res.status === 429 || res.headers.has("retry-after")) this.noteThrottle(res);
       if (res.ok) {
         const body = (await res.json()) as { access_token: string; expires_in?: number };
         this.token = { value: body.access_token, expiresAt: this.now() + (body.expires_in ?? 3600) * 1000 };
