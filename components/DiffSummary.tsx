@@ -24,12 +24,15 @@ function Ar({ verse, ps }: { verse: Verse; ps: number[] }) {
 /** A moved word that is not written identically in both: say how, with both forms. */
 function AlsoDiffers({ d, a, b }: { d: Difference; a: Verse; b: Verse }) {
   if (!d.detail) return null;
+  // The space must sit OUTSIDE .also: it is an inline-flex container, which drops leading whitespace.
   return (
-    <span className="also">
+    <>
       {" "}
-      {d.detail === "vowels" ? "and its vowels differ:" : "and a letter differs:"}
-      <span className="pair-key">{a.key}</span> <Ar verse={a} ps={d.a} /> <span className="pair-key">{b.key}</span> <Ar verse={b} ps={d.b} />
-    </span>
+      <span className="also">
+        {d.detail === "vowels" ? "and its vowels differ:" : "and a letter differs:"}
+        <span className="pair-key">{a.key}</span> <Ar verse={a} ps={d.a} /> <span className="pair-key">{b.key}</span> <Ar verse={b} ps={d.b} />
+      </span>
+    </>
   );
 }
 

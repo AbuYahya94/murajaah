@@ -41,3 +41,20 @@ describe("suggestSimilar", () => {
     expect(suggestSimilar(verse("1:1", ["a", "b"]), [verse("1:2", ["a", "b"])])).toEqual([]);
   });
 });
+
+describe("suggestSimilar never offers dissimilar pairs (review 3)", () => {
+  const words = (s: string) => s.split(" ").map((x) => cp(0x0628 + x.charCodeAt(0) - 97));
+  it("does not suggest a long āyah that merely contains a short āyah's few words (the 2:153/2:257 shape)", () => {
+    // 10 words vs 24 words sharing 4: overlap 2*4/34 = 0.24, far below 0.5.
+    const short = verse("2:153", words("a b c d e f g h i j"));
+    const long = verse("2:257", words("a k l m b n o p c q r s t u d v w x y z a b c d"));
+    expect(suggestSimilar(short, [short, long])).toEqual([]);
+    expect(suggestSimilar(long, [short, long])).toEqual([]);
+  });
+  it("requires both at least half the words in common and at least 4 shared words", () => {
+    const x = verse("2:1", words("a b c d e f"));
+    expect(suggestSimilar(x, [verse("2:2", words("a b c q r s t"))])).toEqual([]); // 3 shared
+    expect(suggestSimilar(x, [verse("2:3", words("a b c d q r s t u v w x"))])).toEqual([]); // overlap 0.44
+    expect(suggestSimilar(x, [verse("2:4", words("a b c d e q"))]).map((s) => s.key)).toEqual(["2:4"]);
+  });
+});

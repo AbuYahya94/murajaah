@@ -119,6 +119,10 @@ try {
   );
   const headline = await page.$eval(".diff-list", (l) => [...l.querySelectorAll(".tag")].map((t) => t.textContent).join(","));
   check("summary names an order swap and a word change", headline === "Order swapped,Different words", headline);
+  // Dissimilar āyāt are never suggested: 2:257 must not appear among 2:153's suggestions.
+  await page.goto(APP + "/compare/2:153", { waitUntil: "load" });
+  const sugg153 = await page.$$eval("a[href^='/compare/2:153/']", (as) => as.map((a) => a.getAttribute("href")));
+  check("2:257 is never suggested for 2:153 (too dissimilar)", !sugg153.includes("/compare/2:153/2:257"), sugg153.join(" ") || "no suggestions");
   // A moved word whose vowels also differ (the divine name in 2:153 and 2:257).
   await page.goto(APP + "/compare/2:153/2:257", { waitUntil: "load" });
   const allah = await page.$$eval(".compare-card", (cards) =>
