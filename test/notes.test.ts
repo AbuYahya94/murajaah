@@ -86,3 +86,20 @@ describe("notes after deletion and when storage is blocked (review 6)", () => {
     expect(store.saveNote("2:48|2:123", "cue", store.getDataGeneration())).toBe("unsaved");
   });
 });
+
+describe("note cap never drops existing notes (final review)", () => {
+  it("refuses a new note beyond MAX_NOTES and keeps every existing note", async () => {
+    const { setNote, wouldExceedCap, MAX_NOTES } = await import("@/lib/review/notes");
+    let notes = {};
+    for (let i = 0; i < MAX_NOTES; i++) notes = setNote(notes, `2:${i % 286 + 1}|${Math.floor(i / 286) + 3}:1`, `note ${i}`);
+    expect(Object.keys(notes)).toHaveLength(MAX_NOTES);
+    const first = Object.keys(notes)[0]!;
+    expect(wouldExceedCap(notes, "1:1|1:2", "new")).toBe(true);
+    const after = setNote(notes, "1:1|1:2", "new");
+    expect(after).toBe(notes);
+    expect(after[first as keyof typeof after]).toBeDefined();
+    // Editing or clearing an existing note still works at the cap.
+    expect(wouldExceedCap(notes, first, "edited")).toBe(false);
+    expect(Object.keys(setNote(notes, first, "")).length).toBe(MAX_NOTES - 1);
+  });
+});

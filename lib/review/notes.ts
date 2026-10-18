@@ -21,18 +21,21 @@ export function noteKey(a: string, b: string): string {
   return pairKey(a, b);
 }
 
+/**
+ * True when saving `text` under `key` would add a NEW note beyond MAX_NOTES.
+ * Existing notes are never dropped to make room: the caller must refuse the
+ * new note and tell the person, so nothing they wrote disappears silently.
+ */
+export function wouldExceedCap(notes: Notes, key: string, text: string): boolean {
+  return !(key in notes) && text.trim() !== "" && Object.keys(notes).length >= MAX_NOTES;
+}
+
 export function setNote(notes: Notes, key: string, text: string, now = new Date()): Notes {
-  if (!PAIR_RE.test(key)) return notes;
+  if (!PAIR_RE.test(key) || wouldExceedCap(notes, key, text)) return notes;
   const next = { ...notes };
   const clean = text.slice(0, MAX_NOTE_LENGTH);
   if (clean.trim() === "") delete next[key];
   else next[key] = { text: clean, updated: now.toISOString() };
-  const keys = Object.keys(next);
-  if (keys.length > MAX_NOTES) {
-    // Drop the oldest edits beyond the cap.
-    keys.sort((x, y) => next[x]!.updated.localeCompare(next[y]!.updated));
-    for (const k of keys.slice(0, keys.length - MAX_NOTES)) delete next[k];
-  }
   return next;
 }
 

@@ -24,15 +24,31 @@ export function PairNote({ a, b }: { a: string; b: string }) {
   const [draft, setDraft] = useState<{ gen: number; text: string } | null>(null);
   const [result, setResult] = useState<{ gen: number; status: "saving" | SaveResult } | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  // The edit waiting for the debounce, so leaving the page can save it at once.
+  const pending = useRef<{ gen: number; text: string } | null>(null);
 
   // A draft or status from before a deletion no longer applies.
   const value = draft && draft.gen === generation ? draft.text : saved;
   const local = result && result.gen === generation ? result.status : null;
   const status = local === "saving" ? "saving" : (saved || local) && !persisted ? "unsaved" : local;
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // Leaving the page (navigation, tab close) saves a pending edit immediately instead of dropping it.
+  useEffect(() => {
+    const flush = () => {
+      window.clearTimeout(timer.current);
+      const p = pending.current;
+      pending.current = null;
+      if (p) saveNote(key, p.text, p.gen); // a stale generation is discarded inside saveNote
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [key]);
   useEffect(() => {
     window.clearTimeout(timer.current); // a deletion cancels the pending save
+    pending.current = null;
   }, [generation]);
 
   if (!hydrated) return <div className="skeleton" style={{ minHeight: "8rem" }} aria-hidden="true" />;
@@ -42,7 +58,9 @@ export function PairNote({ a, b }: { a: string; b: string }) {
     setDraft({ gen, text });
     setResult({ gen, status: "saving" });
     window.clearTimeout(timer.current);
+    pending.current = { gen, text };
     timer.current = window.setTimeout(() => {
+      pending.current = null;
       const r = saveNote(key, text, gen);
       if (r !== "discarded") setResult({ gen, status: r });
     }, 400);
@@ -63,7 +81,9 @@ export function PairNote({ a, b }: { a: string; b: string }) {
   const message =
     status === "saving"
       ? "Saving…"
-      : status === "unsaved"
+      : status === "full"
+        ? "Not saved: you have 500 notes, the most this browser keeps. Download your notes and clear some to add a new one."
+        : status === "unsaved"
         ? "Not saved: your browser blocked storage. Copy or download your note before closing this tab."
         : status === "saved" || saved
           ? "Saved in this browser only"
@@ -89,7 +109,7 @@ export function PairNote({ a, b }: { a: string; b: string }) {
         onChange={(e) => onChange(e.target.value)}
       />
       <div className="pair-note-bar">
-        <span className={status === "unsaved" ? "note-warn" : "muted"} role={status === "unsaved" ? "alert" : "status"} aria-live="polite">
+        <span className={status === "unsaved" || status === "full" ? "note-warn" : "muted"} role={status === "unsaved" || status === "full" ? "alert" : "status"} aria-live="polite">
           {message}
         </span>
         <button type="button" className="btn btn-sm" onClick={download} disabled={!value && Object.keys(notes).length === 0}>

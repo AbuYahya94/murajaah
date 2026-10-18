@@ -50,3 +50,14 @@ describe("Delete my data (review 3)", () => {
     expect(store.snapshot().queue).toEqual([]);
   });
 });
+
+describe("saveNote at the cap (final review)", () => {
+  it("returns 'full' for a new note and keeps the stored notes intact", async () => {
+    const store = await import("@/lib/review/store");
+    const { MAX_NOTES } = await import("@/lib/review/notes");
+    for (let i = 0; i < MAX_NOTES; i++) expect(store.saveNote(`2:${i % 286 + 1}|${Math.floor(i / 286) + 3}:1`, `n${i}`)).toBe("saved");
+    const before = storage.data.get([...storage.data.keys()].find((k) => k.includes("note"))!);
+    expect(store.saveNote("1:1|1:2", "one too many")).toBe("full");
+    expect(storage.data.get([...storage.data.keys()].find((k) => k.includes("note"))!)).toBe(before);
+  });
+});

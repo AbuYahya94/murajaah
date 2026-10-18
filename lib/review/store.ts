@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { parseNotes, setNote as setNoteIn, type Notes } from "./notes";
+import { parseNotes, setNote as setNoteIn, wouldExceedCap, type Notes } from "./notes";
 import { parse, type ReviewItem } from "./queue";
 
 /**
@@ -67,7 +67,7 @@ export function useNotes(): Notes {
   return useSyncExternalStore(subscribe, getNotes, () => NO_NOTES);
 }
 
-export type SaveResult = "saved" | "unsaved" | "discarded";
+export type SaveResult = "saved" | "unsaved" | "discarded" | "full";
 
 /**
  * Save a note. `generation` is the data generation the edit started in: if
@@ -77,6 +77,7 @@ export type SaveResult = "saved" | "unsaved" | "discarded";
  */
 export function saveNote(key: string, text: string, generation = dataGeneration): SaveResult {
   if (generation !== dataGeneration) return "discarded";
+  if (wouldExceedCap(getNotes(), key, text)) return "full"; // never drop older notes to make room
   const ok = write(NOTES_KEY, JSON.stringify(setNoteIn(getNotes(), key, text)));
   lastWriteFailed = !ok;
   emit();
