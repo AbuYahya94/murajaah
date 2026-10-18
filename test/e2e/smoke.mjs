@@ -185,19 +185,29 @@ try {
   await sleep(300);
   const after = await page.$eval(".mini-player .icon-btn", (b) => b.getAttribute("aria-label")).catch(() => null);
   check("navigation pauses playback, the mini-player stays to resume", after === "Play 1:1", String(after));
+  // On Review the URL is looked up on press: the label and the audio must be the same āyah.
+  const reviewAudio = [];
+  const onResp = (r) => r.url().endsWith(".mp3") && reviewAudio.push(r.url());
+  page.on("response", onResp);
+  const reviewItem = (await page.$$(".review-item"))[1]; // the single āyah 2:48
+  await (await reviewItem.$(".rehearse-bar .icon-btn")).click();
+  await sleep(2500);
+  const miniKey = await page.$eval(".mini-player strong", (e) => e.textContent).catch(() => null);
+  check("audio looked up on Review plays the labelled āyah", miniKey === "2:48" && reviewAudio.length > 0 && reviewAudio.every((u) => u.includes("002048")), `${miniKey} ${reviewAudio.join(",")}`);
+  page.off("response", onResp);
   await page.click('.mini-player button[aria-label="Close player"]');
 
-  // 6. Token refresh after expiry (uncached page forces an upstream call)
+  // 6. Token refresh after expiry (a page whose audio block is not cached yet forces an upstream call)
   const t0 = (await gw("/__stats")).tokenRequests;
   await sleep((TTL - 60 + 1) * 1000);
-  let res = await page.goto(APP + "/compare/2:101/2:151", { waitUntil: "load" });
+  let res = await page.goto(APP + "/compare/2:60/2:70", { waitUntil: "load" });
   const t1 = (await gw("/__stats")).tokenRequests;
   check("token is refreshed after it nears expiry", res.status() === 200 && t1 > t0, `token requests ${t0} -> ${t1}`);
 
   // 7. 401 recovery: revoke every token, next upstream call refreshes once and succeeds
   await gw("/__revoke");
   const u0 = await gw("/__stats");
-  res = await page.goto(APP + "/compare/2:201/2:251", { waitUntil: "load" });
+  res = await page.goto(APP + "/compare/2:210/2:220", { waitUntil: "load" });
   const u1 = await gw("/__stats");
   check("a 401 triggers one token refresh and the page still renders", res.status() === 200 && u1.unauthorized > u0.unauthorized && u1.tokenRequests > u0.tokenRequests);
 
@@ -235,6 +245,14 @@ try {
   const offline = await page.$eval(".offline", (e) => e.textContent).catch(() => null);
   check("offline notice appears", !!offline);
   await page.setOfflineMode(false);
+
+  // Delete my data clears the list.
+  await page.goto(APP + "/privacy", { waitUntil: "load" });
+  await page.click("#delete-my-data button");
+  await page.click('#delete-my-data button.btn-primary');
+  const left = await page.evaluate(() => localStorage.getItem("murajaah:review:v1"));
+  check("'Delete my data' removes the stored list", left === null, String(left));
+  await harvest();
 
   // 10. Dead links
   const bad = [];
