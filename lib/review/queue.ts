@@ -1,13 +1,14 @@
 /**
- * "Review again" queue: pure functions over a plain array, so the rules are
+ * "Review again" list: pure functions over a plain array, so the rules are
  * unit-tested without a browser. Persistence lives in ./store.ts.
+ *
+ * An item is either one āyah ("2:48") or a confusion PAIR of two āyāt saved
+ * from a comparison ("2:48|2:123", always in muṣḥaf order).
  */
 
 export interface ReviewItem {
-  /** Verse key, e.g. "2:48". */
+  /** "c:v" for an āyah, "c:v|c:v" for a pair. */
   key: string;
-  /** Optional partner when queued from a comparison, e.g. "2:123". */
-  with?: string;
   /** YYYY-MM-DD the item was added. */
   added: string;
   /** YYYY-MM-DD the user last marked it revised. */
@@ -16,8 +17,34 @@ export interface ReviewItem {
 
 export const MAX_ITEMS = 500;
 
-const KEY_RE = /^\d{1,3}:\d{1,3}$/;
+const VERSE_RE = /^\d{1,3}:\d{1,3}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function cmpKey(x: string, y: string): number {
+  const [xc, xv] = x.split(":").map(Number);
+  const [yc, yv] = y.split(":").map(Number);
+  return xc! - yc! || xv! - yv!;
+}
+
+/** Canonical key for a pair, independent of argument order. */
+export function pairKey(a: string, b: string): string {
+  return cmpKey(a, b) <= 0 ? `${a}|${b}` : `${b}|${a}`;
+}
+
+export function isPair(key: string): boolean {
+  return key.includes("|");
+}
+
+/** The āyāt an item refers to. */
+export function versesOf(key: string): string[] {
+  return key.split("|");
+}
+
+export function validKey(key: string): boolean {
+  const parts = versesOf(key);
+  if (parts.length === 1) return VERSE_RE.test(key);
+  return parts.length === 2 && parts.every((p) => VERSE_RE.test(p)) && parts[0] !== parts[1] && pairKey(parts[0]!, parts[1]!) === key;
+}
 
 export function today(now = new Date()): string {
   const y = now.getFullYear();
@@ -30,12 +57,10 @@ export function has(queue: readonly ReviewItem[], key: string): boolean {
   return queue.some((i) => i.key === key);
 }
 
-/** Add (or re-surface) a verse. Re-adding clears "revised" so it comes back to the top. */
-export function add(queue: readonly ReviewItem[], key: string, date: string, partner?: string): ReviewItem[] {
-  if (!KEY_RE.test(key)) return [...queue];
-  const rest = queue.filter((i) => i.key !== key);
-  const item: ReviewItem = { key, added: date, ...(partner && KEY_RE.test(partner) ? { with: partner } : {}) };
-  return [item, ...rest].slice(0, MAX_ITEMS);
+/** Add (or re-surface) an item. Re-adding clears "revised" so it comes back to the top. */
+export function add(queue: readonly ReviewItem[], key: string, date: string): ReviewItem[] {
+  if (!validKey(key)) return [...queue];
+  return [{ key, added: date }, ...queue.filter((i) => i.key !== key)].slice(0, MAX_ITEMS);
 }
 
 export function remove(queue: readonly ReviewItem[], key: string): ReviewItem[] {
@@ -72,16 +97,11 @@ export function parse(raw: string | null): ReviewItem[] {
   const out: ReviewItem[] = [];
   for (const x of data) {
     if (!x || typeof x !== "object") continue;
-    const { key, added, revised, with: partner } = x as Record<string, unknown>;
-    if (typeof key !== "string" || !KEY_RE.test(key) || seen.has(key)) continue;
+    const { key, added, revised } = x as Record<string, unknown>;
+    if (typeof key !== "string" || !validKey(key) || seen.has(key)) continue;
     if (typeof added !== "string" || !DATE_RE.test(added)) continue;
     seen.add(key);
-    out.push({
-      key,
-      added,
-      ...(typeof revised === "string" && DATE_RE.test(revised) ? { revised } : {}),
-      ...(typeof partner === "string" && KEY_RE.test(partner) ? { with: partner } : {}),
-    });
+    out.push({ key, added, ...(typeof revised === "string" && DATE_RE.test(revised) ? { revised } : {}) });
   }
   return out.slice(0, MAX_ITEMS);
 }

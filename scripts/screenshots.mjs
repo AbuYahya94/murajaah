@@ -64,7 +64,7 @@ for (const [name, path] of pages.filter(([n]) => !only || only.includes(n))) {
             localStorage.setItem(
               "murajaah:review:v1",
               JSON.stringify([
-                { key: "2:48", with: "2:123", added: "2026-10-18" },
+                { key: "2:48|2:123", added: "2026-10-18" },
                 { key: "1:5", added: "2026-10-17" },
                 { key: "2:255", added: "2026-10-16", revised: "2026-10-17" },
               ]),

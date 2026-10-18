@@ -1117,3 +1117,62 @@ html[data-density="compact"] .verse-bar {
 .offline {
   bottom: 5rem;
 }
+
+/* Review rehearsal */
+.review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.review-item {
+  padding: 1rem 0 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.review-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.95rem;
+}
+.review-title .muted {
+  font-size: 0.85rem;
+}
+.rehearse {
+  margin-top: 0.25rem;
+}
+.rehearse + .rehearse {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border);
+}
+.rehearse-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.rehearse-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0.5rem;
+}
+.rehearse-count {
+  font-size: 0.8rem;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  margin-left: 0.25rem;
+}
+.concealed {
+  color: transparent;
+  /* a soft bar through the middle of the word's box: shows length, not letters */
+  background: linear-gradient(to bottom, transparent 34%, var(--surface-2) 34%, var(--surface-2) 72%, transparent 72%);
+  border-radius: 6px;
+  user-select: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ayah .concealed {
+    transition: background-color 160ms ease;
+  }
+}

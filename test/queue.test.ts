@@ -1,19 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ITEMS, add, has, markRevised, ordered, parse, remove, today } from "@/lib/review/queue";
+import { MAX_ITEMS, add, has, isPair, markRevised, ordered, pairKey, parse, remove, today, versesOf } from "@/lib/review/queue";
 
-describe("review queue", () => {
+describe("review list", () => {
   it("adds to the top, de-duplicates and re-surfaces", () => {
     let q = add([], "2:48", "2026-10-01");
-    q = add(q, "2:123", "2026-10-02", "2:48");
+    q = add(q, "2:123", "2026-10-02");
     q = markRevised(q, "2:48", "2026-10-03");
     q = add(q, "2:48", "2026-10-04");
     expect(q.map((i) => i.key)).toEqual(["2:48", "2:123"]);
     expect(q[0]).toEqual({ key: "2:48", added: "2026-10-04" });
-    expect(q[1]!.with).toBe("2:48");
   });
-  it("rejects malformed keys", () => {
+  it("stores confusion pairs under one canonical key", () => {
+    expect(pairKey("2:123", "2:48")).toBe("2:48|2:123");
+    expect(pairKey("2:48", "2:123")).toBe("2:48|2:123");
+    const q = add([], pairKey("2:123", "2:48"), "2026-10-01");
+    expect(has(q, "2:48|2:123")).toBe(true);
+    expect(isPair(q[0]!.key)).toBe(true);
+    expect(versesOf(q[0]!.key)).toEqual(["2:48", "2:123"]);
+  });
+  it("rejects malformed keys and non-canonical pairs", () => {
     expect(add([], "2:", "2026-10-01")).toEqual([]);
-    expect(add([], "1:1", "2026-10-01", "bad")[0]).toEqual({ key: "1:1", added: "2026-10-01" });
+    expect(add([], "2:123|2:48", "2026-10-01")).toEqual([]);
+    expect(add([], "2:48|2:48", "2026-10-01")).toEqual([]);
   });
   it("removes and checks membership", () => {
     const q = add(add([], "1:1", "2026-10-01"), "1:2", "2026-10-01");
@@ -39,15 +47,18 @@ describe("review queue", () => {
     expect(parse("not json")).toEqual([]);
     expect(parse('{"a":1}')).toEqual([]);
     const raw = JSON.stringify([
-      { key: "2:48", added: "2026-10-01", with: "2:123", revised: "2026-10-02" },
+      { key: "2:48", added: "2026-10-01", revised: "2026-10-02" },
       { key: "2:48", added: "2026-10-01" },
+      { key: "2:48|2:123", added: "2026-10-01" },
+      { key: "2:123|2:48", added: "2026-10-01" },
       { key: "x", added: "2026-10-01" },
       { key: "1:1", added: "yesterday" },
       null,
       { key: "1:2", added: "2026-10-01", revised: 5 },
     ]);
     expect(parse(raw)).toEqual([
-      { key: "2:48", added: "2026-10-01", with: "2:123", revised: "2026-10-02" },
+      { key: "2:48", added: "2026-10-01", revised: "2026-10-02" },
+      { key: "2:48|2:123", added: "2026-10-01" },
       { key: "1:2", added: "2026-10-01" },
     ]);
   });

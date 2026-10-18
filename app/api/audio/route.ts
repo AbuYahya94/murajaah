@@ -3,7 +3,7 @@ import { resolveKey } from "@/lib/data";
 import { audioFor } from "@/lib/verses";
 
 /**
- * GET /api/audio?key=2:48 → { key, url }
+ * GET /api/audio?key=2:48 -> { key, url }
  * Called only when someone presses play on a screen that did not already
  * know the URL (the review list). Served from the cached audio block.
  */

@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Ayah } from "@/components/Ayah";
 import { DiffSummary, Legend } from "@/components/DiffSummary";
 import { Icon } from "@/components/Icon";
+import { PairToggle } from "@/components/ReviewToggle";
 import { TranslationToggle } from "@/components/TranslationToggle";
 import { VerseCard } from "@/components/VerseCard";
 import { compareExact } from "@/lib/compare/exact";
@@ -45,6 +46,9 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
 
       <section aria-label="Differences">
         <DiffSummary cmp={cmp} a={A.verse} b={B.verse} />
+        <div className="chips" style={{ marginTop: "1rem" }}>
+          <PairToggle a={ka.key} b={kb.key} />
+        </div>
       </section>
 
       <section className="section clauses-section" aria-labelledby="clauses-h">
@@ -107,8 +111,8 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
           </div>
         </div>
         <div className="compare-grid">
-          <VerseCard verse={A.verse} chapter={ka.chapter} translation={A.translation} audio={A.audio} kinds={cmp.marksA} partner={kb.key} />
-          <VerseCard verse={B.verse} chapter={kb.chapter} translation={B.translation} audio={B.audio} kinds={cmp.marksB} partner={ka.key} />
+          <VerseCard verse={A.verse} chapter={ka.chapter} translation={A.translation} audio={A.audio} kinds={cmp.marksA} />
+          <VerseCard verse={B.verse} chapter={kb.chapter} translation={B.translation} audio={B.audio} kinds={cmp.marksB} />
         </div>
       </section>
     </div>

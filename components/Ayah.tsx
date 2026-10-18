@@ -17,6 +17,7 @@ export function Ayah({
   as: Tag = "p",
   className = "ayah",
   end = true,
+  revealed,
 }: {
   verse: Verse;
   kinds?: Record<number, Kind>;
@@ -26,11 +27,20 @@ export function Ayah({
   className?: string;
   /** Show the āyah-end marker when the last word is included. */
   end?: boolean;
+  /** Rehearsal: only the first `revealed` words are visible; the rest keep their shape but are concealed. */
+  revealed?: number;
 }) {
   const only = positions ? new Set(positions) : null;
   const ws = only ? verse.words.filter((w) => only.has(w.p)) : verse.words;
   const showEnd = end && !!verse.end && (!only || only.has(verse.words[verse.words.length - 1]?.p ?? -1));
-  const word = (w: Verse["words"][number]) => {
+  const hiddenFrom = revealed === undefined ? Infinity : revealed;
+  const word = (w: Verse["words"][number], i: number) => {
+    if (i >= hiddenFrom)
+      return (
+        <span className="concealed" aria-hidden="true">
+          {w.t}
+        </span>
+      );
     const k = kinds?.[w.p];
     return k && k !== "same" ? (
       <mark className={`d-${k}`} data-kind={k} data-p={w.p}>
@@ -43,13 +53,13 @@ export function Ayah({
   const last = ws[ws.length - 1];
   return (
     <Tag className={className} lang="ar" dir="rtl" translate="no">
-      {ws.slice(0, -1).map((w) => (
-        <Fragment key={w.p}>{word(w)} </Fragment>
+      {ws.slice(0, -1).map((w, i) => (
+        <Fragment key={w.p}>{word(w, i)} </Fragment>
       ))}
       {last ? (
         <span className="ayah-tail">
-          {word(last)}
-          {showEnd ? (
+          {word(last, ws.length - 1)}
+          {showEnd && ws.length <= hiddenFrom ? (
             <>
               {" "}
               <span className="end">{verse.end}</span>

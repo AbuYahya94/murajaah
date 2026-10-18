@@ -9,7 +9,7 @@ export default function ReviewPage() {
       <header style={{ margin: "2rem 0 1rem", display: "grid", gap: "0.5rem" }}>
         <p className="eyebrow">Review again</p>
         <h1 style={{ fontSize: "1.6rem" }}>Your review list</h1>
-        <p className="muted">Āyāt you saved, newest first; ones you have revised move down. The list is stored only in this browser.</p>
+        <p className="muted">Recite from memory, then reveal to check. Saved in this browser only; see <a href="/privacy">privacy</a>.</p>
       </header>
       <ReviewList />
     </div>

@@ -16,8 +16,10 @@ export type Density = "comfortable" | "compact";
 export interface Prefs {
   translation: boolean;
   density: Density;
+  /** Review: hide the text until the user reveals it. */
+  conceal: boolean;
 }
-const DEFAULT_PREFS: Prefs = { translation: true, density: "comfortable" };
+const DEFAULT_PREFS: Prefs = { translation: true, density: "comfortable", conceal: true };
 
 /** Session fallback when localStorage refuses a write, so the page keeps working. */
 const memory = new Map<string, string>();
@@ -77,6 +79,7 @@ function getPrefs(): Prefs {
       value = {
         translation: typeof p.translation === "boolean" ? p.translation : DEFAULT_PREFS.translation,
         density: p.density === "compact" ? "compact" : "comfortable",
+        conceal: typeof p.conceal === "boolean" ? p.conceal : DEFAULT_PREFS.conceal,
       };
     } catch {
       /* keep defaults */

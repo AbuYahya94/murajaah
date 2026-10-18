@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  * runs only, which use the Qur'an font.
  */
 const ROOTS = ["app", "components"];
-const ALLOWED_EXTRA = new Set([..."āīūĀĪŪ‘’“”–—·…"]);
+const ALLOWED_EXTRA = new Set([..."āīūĀĪŪ‘’“”–—·…×"]); // checked against the shipped Figtree subsets
 
 function* files(dir: string): Generator<string> {
   for (const f of readdirSync(dir)) {
