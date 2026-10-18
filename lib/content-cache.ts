@@ -13,6 +13,11 @@
  *           error instead of serving old content.
  *
  * Concurrent misses for the same key share one in-flight request.
+ *
+ * Expiry does not depend on traffic: a periodic sweep (timer unref'd, so it
+ * never keeps the process alive) purges anything at or past the limit even if
+ * nobody reads it. This in-memory map is the only place content is stored;
+ * nothing is written to disk, so a restart starts empty.
  */
 
 export interface ContentCacheOptions {
@@ -20,6 +25,10 @@ export interface ContentCacheOptions {
   maxAgeMs: number;
   maxEntries?: number;
   now?: () => number;
+  /** Run purge() this often without any reads. Omit to disable (tests). */
+  sweepEveryMs?: number;
+  /** Injected for tests. */
+  setInterval?: (fn: () => void, ms: number) => { unref?: () => void };
 }
 
 interface Entry {
@@ -42,6 +51,17 @@ export class ContentCache {
     this.maxAge = opts.maxAgeMs;
     this.maxEntries = opts.maxEntries ?? 1000;
     this.now = opts.now ?? Date.now;
+    this.purge(); // nothing is restored on startup, but purge regardless
+    if (opts.sweepEveryMs) {
+      const every = opts.setInterval ?? ((fn, ms) => setInterval(fn, ms));
+      const timer = every(() => this.purge(), opts.sweepEveryMs);
+      timer.unref?.();
+    }
+  }
+
+  /** Number of items held (for tests and diagnostics). */
+  get size(): number {
+    return this.entries.size;
   }
 
   async get<T>(key: string, load: () => Promise<T>): Promise<T> {

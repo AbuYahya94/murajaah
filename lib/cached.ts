@@ -12,6 +12,9 @@ import type { Verse } from "./types";
  * - refreshed in the background after 1 day;
  * - hard limit 6 days: older items are purged and never served; if the API
  *   cannot be reached by then, pages fail with a friendly error;
+ * - a sweep every 15 minutes purges expired items even when nobody reads them;
+ * - the cache lives only in this process's memory (never on disk), so a
+ *   restart wipes it;
  * - pages that show content are rendered per request (no stored HTML), and
  *   the only HTTP-cacheable content responses allow at most 1 hour.
  * So no content shown to a user is older than 6 days + 1 hour.
@@ -26,7 +29,7 @@ const SCHEMA = 2;
 
 const GLOBAL = Symbol.for("murajaah.contentCache");
 type G = typeof globalThis & { [GLOBAL]?: ContentCache };
-const cache = ((globalThis as G)[GLOBAL] ??= new ContentCache({ refreshAfterMs: REFRESH_AFTER_MS, maxAgeMs: MAX_AGE_MS, maxEntries: 500 }));
+const cache = ((globalThis as G)[GLOBAL] ??= new ContentCache({ refreshAfterMs: REFRESH_AFTER_MS, maxAgeMs: MAX_AGE_MS, maxEntries: 500, sweepEveryMs: 15 * 60 * 1000 }));
 
 function keyFor(resource: string, params: Array<string | number>): string {
   const c = qf.qf().config;

@@ -89,6 +89,31 @@ describe("ContentCache", () => {
     expect(t.cache.ageOf("a")).not.toBeNull();
   });
 
+  it("purges idle content on a timer, with no reads at all", async () => {
+    let now = 0;
+    let tick: (() => void) | null = null;
+    let unrefd = false;
+    const cache = new ContentCache({
+      refreshAfterMs: DAY,
+      maxAgeMs: 6 * DAY,
+      now: () => now,
+      sweepEveryMs: 15 * 60 * 1000,
+      setInterval: (fn) => {
+        tick = fn;
+        return { unref: () => (unrefd = true) };
+      },
+    });
+    await cache.get("idle", async () => "v");
+    expect(cache.size).toBe(1);
+    now = 6 * DAY - 1;
+    tick!();
+    expect(cache.size).toBe(1);
+    now = 6 * DAY;
+    tick!(); // no get() between: the sweep alone must delete it
+    expect(cache.size).toBe(0);
+    expect(unrefd).toBe(true);
+  });
+
   it("rejects a configuration whose refresh is not before the limit", () => {
     expect(() => new ContentCache({ refreshAfterMs: DAY, maxAgeMs: DAY })).toThrow();
   });
