@@ -83,6 +83,17 @@ Browser ── HTML rendered per request (~150 KB JS) ──▶ Next.js 16 App R
                                           QF Content API v4 (pre-live / production) or public v4
 ```
 
+## Hosting
+
+The app is prepared for Cloudflare Workers through OpenNext; nothing is deployed yet (see `docs/DEPLOY.md`).
+
+- **Content cache.** On Workers it lives in Workers KV with the same guarantees as in Node. Each entry carries its acquisition time; it is never served past 6 days, and KV's TTL deletes it by then, which replaces the sweep timer. Single-flight is per isolate; de-duplication across isolates is best-effort.
+- **Throttling.** The QF cooldown is shared through KV.
+- **Same request budget.** Measured on `wrangler dev`, Workers make the same upstream requests as Node: 17 cold, 0 warm. Warm pages answer in 21–49 ms.
+- **Bundle.** 1.15 MB gzip.
+- **CPU.** Porting surfaced one CPU hot spot: the whole-surah similarity scan took about 1.2 s for Al-Baqarah. Normalizing each āyah once instead of once per pair brought it to about 50 ms, with identical results.
+- **Real pre-live API.** `pnpm e2e:real` runs the Workers build against Quran Foundation's real pre-live API and passes 9/9. This closes the earlier "pre-live unverified" limitation.
+
 ## Content retention and caching
 
 QF's Developer Terms forbid caching content for more than one week. Retention is enforced in code:
@@ -181,7 +192,7 @@ Fixed after reviews of the brand and reflection work (each with a test that fail
 
 Still open, by design or until deployment:
 - **Discovery scope.** Look-alike discovery is same-surah and whole-āyah only. Cross-surah look-alikes and short embedded phrases are not found.
-- **Pre-live unverified.** The real QF pre-live service is untested until credentials exist.
+- **Pre-live verified.** The real QF pre-live service has now been tested with real credentials (`pnpm e2e:real`, 9/9), including tafsir.
 - **Deploy placeholders.** The privacy policy still holds visible `[placeholders]`: hosting provider and its privacy link, log retention, hosting region, postal address.
 - **Commitments to confirm.** MFA on the accounts, the secret-rotation schedule and adherence to Security Rule 6.9 are commitments Hamza must confirm.
 - **Not reviewed.** The example pairs have not been checked by a second ḥāfiẓ or a teacher.
@@ -196,7 +207,7 @@ Still open, by design or until deployment:
 
 ## Testing
 
-- **Unit.** 141 Vitest tests:
+- **Unit.** 153 Vitest tests:
   - the comparison: exact positions on the 2:48/2:123 shape, symmetry, vowel-only, presentational marks, a single move, additions against substitutions, moved with vowels, folded letter differences;
   - the API client: retries, `Retry-After` within and beyond the cap, token-endpoint retries, the shared cooldown, single-flight token, 401 recovery;
   - the content cache: fresh, stale, expired, shared refresh, failed refresh up to the limit, purge on read and on a timer, LRU;
@@ -206,7 +217,7 @@ Still open, by design or until deployment:
   - tafsir parsing (sanitized, verbatim) and find-in-tafsir matching (normalized exact match, dagger-alif spelling, no prefix matching), pair notes and their storage;
   - the review list: pairs and defensive parsing;
   - config and glyph coverage.
-- **End-to-end.** `pnpm e2e`: 43 of 43 checks pass. The production build runs in pre-live mode against a local stand-in gateway, which enforces QF's token and header contract and forwards to the public API for real data. It covers:
+- **End-to-end.** `pnpm e2e`: 43 of 43 checks pass, both on `next start` and on the Cloudflare build under `wrangler dev` (`pnpm e2e:cf`). `pnpm e2e:real` adds 9 checks against the real pre-live API. The production build runs in pre-live mode against a local stand-in gateway, which enforces QF's token and header contract and forwards to the public API for real data. It covers:
   - the token on first request, the basmala, the Similar chip, the exact marks on live data (2:48/2:123, and 2:153/2:257 moved with vowels), and Swap symmetry;
   - keyboard review toggle and persistence;
   - saving a pair and word-by-word reveal;

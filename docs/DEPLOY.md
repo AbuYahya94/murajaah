@@ -1,50 +1,83 @@
-# Deploying Murājaʿah
+# Deploying Murājaʿah to Cloudflare Workers
 
-Nothing has been deployed. These notes cover what this architecture needs and which hosts fit it.
+Target: **https://murajaah.inheritingislam.com**, on the Cloudflare account that hosts inheritingislam.com.
 
-## What the app needs
+Nothing has been deployed, and no remote resource (Worker, KV namespace, secret or route) has been created. Everything is prepared so the commands below work once Hamza approves.
 
-- **One long-running Node.js process** (Node ≥ 22.13) running `pnpm build && pnpm start`.
-  - The content cache (`lib/content-cache.ts`) lives in that process's memory.
-  - A 15-minute timer sweeps it so nothing outlives the 6-day content limit, even when idle.
-  - In-flight request coalescing and the QF throttling cooldown are also per process.
-- **Memory.** Measured on this machine: about 220 MB resident after warming every page of surahs 1–2 plus the tafsir. A 512 MB instance is comfortable; 256 MB is too tight for Next.js.
-- **Secrets as server environment variables:** `QF_CLIENT_ID`, `QF_CLIENT_SECRET`, `QF_ENV`. Optionally `QF_CHAPTERS`, and `NEXT_PUBLIC_SITE_URL` (absolute share-preview URLs). Never put secrets in `NEXT_PUBLIC_*`.
-- **HTTPS**, which the privacy policy promises.
-- **Outbound access** to `apis[-prelive].quran.foundation`, `[prelive-]oauth2.quran.foundation` and `verses.quran.com`.
-- **No database or disk.** A restart simply starts with an empty cache. That is safe: it is the retention design.
+## How it runs
 
-## Recommended: one small always-on instance
+- **Runtime.** Next.js 16 runs on Cloudflare Workers through the OpenNext adapter (`@opennextjs/cloudflare` 1.20.12, `wrangler` 4.151.1, both pinned). Config is in `wrangler.jsonc` and `open-next.config.ts`.
+- **Content cache: Workers KV** (binding `CONTENT_CACHE`, `lib/kv-cache.ts`).
+  - Each entry stores its acquisition time.
+  - Entries are refreshed in the background after 1 day (`ctx.waitUntil`).
+  - An entry is **never served at or past 6 days**, whatever KV holds. If no fresh copy can be fetched, the page shows an error instead of old content.
+  - Every write sets `expirationTtl` = 6 days, so KV deletes entries even if nobody reads them. This replaces the Node sweep timer.
+- **De-duplication.** Single-flight is per isolate. De-duplication across isolates is best-effort, and KV is eventually consistent (writes can take about 60 s to appear everywhere).
+- **QF throttling cooldown.** Shared by all isolates through KV, with TTL = the requested wait.
+- **OAuth token.** Cached per isolate, in memory only. It is never written to KV, logged or exposed.
+- **Browser side.** Pages carry the content's acquisition time and stop showing it at the same limit (`components/ContentAge.tsx`).
+- **No ISR.** No incremental cache or R2 is used: content pages render per request.
+- **Logs.** Workers Logs are on for errors only (`invocation_logs: false`), so request URLs, which contain verse references, are not logged per request.
 
-Prices below were reported by third-party comparisons on 18 October 2026. Confirm them on each provider's own pricing page before choosing.
+## Measured locally (`wrangler dev`: workerd and local KV, on this Mac)
 
-| Host | Fit | Cost (as reported) | Notes |
-|---|---|---|---|
-| **Fly.io** (one `shared-cpu-1x` machine, 512 MB, one region) | Very good | A few dollars a month. The 256 MB machine was reported at about $2.19/month after an October 2026 price change; 512 MB costs more. No ongoing free allowance for new accounts. | Set `min_machines_running = 1` and turn auto-stop off, so the cache and sweep timer stay alive. Put secrets in `fly secrets`. |
-| **Render** (Starter web service) | Very good | Reported $7/month for an always-on Starter instance | The **free** tier spins down after 15 minutes idle and takes about a minute to wake. That works for a demo, but every wake-up is a cold cache (more QF requests, slower first page), and Render advises against free instances for production. |
-| **Railway** (Hobby) | Good | Reported $5/month minimum, including $5 of usage credit | Simple Git deploys; one always-on service. |
-| **A small VPS** (any provider) | Good, more work | Typically the lowest price for always-on | Run under systemd or Docker behind Caddy (automatic HTTPS). You own patching and restarts. |
+| | Value | Workers limit |
+|---|---|---|
+| Upload size (dry run) | 5,571 KiB raw, **1,151 KiB gzip** | 3 MB gzip on Free, 10 MB on Paid: fits both |
+| Warm page, total time (KV hit) | 21–49 ms | |
+| Cold page (empty KV, upstream fetch) | 34–522 ms; 522 ms is Al-Baqarah page 1, which also loads the whole surah for the "Similar" chips | |
+| Heaviest CPU step | Whole-surah similarity for Al-Baqarah: about 50 ms (Node; it was about 1.2 s before this port optimized it) | Free: 10 ms CPU per request, so too small. Paid: 30 s default |
+| Upstream requests, 7-screen session | 17 cold, **0 warm** (`docs/measurements-cf.json`) | |
 
-For a portfolio demo that people will actually click, I would use **Fly.io (512 MB) or Render Starter**: always on, HTTPS by default, secrets management, and no code changes.
+Local `wrangler dev` cannot report billed CPU time. After deploying, read real CPU per request in the dashboard (Workers → murajaah → Metrics) or with `wrangler tail`.
 
-## Serverless (Vercel, Cloudflare): what would change
+**Plan.** The cold Al-Baqarah page needs well over 10 ms of CPU, so this app needs the **Workers Paid** plan. `wrangler.jsonc` caps CPU at 5,000 ms per request (`limits.cpu_ms`); that setting only applies on Paid.
 
-The app runs on Vercel or Cloudflare unchanged, but the cache design stops holding:
+I could not confirm the plan from here. `wrangler whoami` shows two accounts, "Inheritingislam@gmail.com's Account" (`40ae343a…`) and "[email removed]'s Account" (`b0fac09c…`), but neither the zone owner nor the plan is visible to it. Check in the dashboard which account holds the inheritingislam.com zone and that it is on Workers Paid.
 
-- **Each instance has its own short-lived memory.** Serverless instances are created and destroyed constantly, so the in-memory cache is mostly cold. Upstream requests to QF go up, which works against the request budget the report measures.
-- **No long-lived timer.** The 15-minute sweep would not run reliably. Retention would still hold, because content is checked on every read and instances are short-lived, but it would no longer be the mechanism the report describes.
-- **To do it properly,** move the cache to a shared store with TTL (Vercel KV/Upstash Redis, or Cloudflare KV/D1).
-  - Store the acquisition time with each item and keep the 6-day hard limit, using a TTL of at most 6 days.
-  - Keep cache keys free of tokens.
-  - Coalescing would then need a lock or a "stale while revalidate" flag in the store.
-- **Cloudflare Workers** would also need the OpenNext Cloudflare adapter and a check that Node APIs used here (`AsyncLocalStorage`, `Buffer`) are available with `nodejs_compat`.
+## What Hamza does (about 10 minutes)
 
-**In short:** serverless is possible, but it needs a shared TTL cache to keep the request budget and retention story honest. A single small always-on process needs nothing.
+Run these from the repo:
 
-## Checklist before going live
+```bash
+pnpm install
 
-1. Production credentials from the QF Developer Console, then `QF_ENV=production`.
-2. Fill the privacy-policy placeholders: hosting provider and its privacy link, log retention, hosting region, postal address.
-3. Confirm the security commitments: MFA, secret rotation, Security Rule 6.9.
-4. Set `NEXT_PUBLIC_SITE_URL`, then re-run `pnpm brand` so the share image matches.
-5. Run `pnpm e2e` against real pre-live credentials.
+# 0. Pick the account that owns the inheritingislam.com zone (dashboard → Overview → Account ID).
+export CLOUDFLARE_ACCOUNT_ID=<that account id>
+
+# 1. Create the KV namespace (once), then paste the printed id into wrangler.jsonc
+#    ("kv_namespaces" → "id", replacing REPLACE_WITH_KV_NAMESPACE_ID).
+pnpm cf:setup
+
+# 2. Store the client secret (once). It is piped from the macOS Keychain, so it never touches a file or the screen.
+security find-generic-password -s quran-foundation-murajaah -a client-secret -w | pnpm exec wrangler secret put QF_CLIENT_SECRET
+
+# 3. Build and deploy. The custom domain murajaah.inheritingislam.com is attached automatically ("routes" in wrangler.jsonc).
+pnpm cf:deploy
+```
+
+- **Step 2 on a new Worker.** If `wrangler secret put` complains that the Worker does not exist yet, run step 3 once first. It will stop on the missing required secret; then run step 2 and step 3 again.
+- **Vars.** These are already in `wrangler.jsonc`: `QF_CLIENT_ID` (not secret), `QF_ENV=prelive`, `NEXT_PUBLIC_SITE_URL=https://murajaah.inheritingislam.com`. Switch `QF_ENV` to `production` (and widen `QF_CHAPTERS`) only after QF grants production access.
+
+## Checks before and after deploying
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test     # 153 unit tests
+pnpm e2e:cf                                   # 43 checks on wrangler dev against the stand-in gateway
+QF_CLIENT_SECRET="$(security find-generic-password -s quran-foundation-murajaah -a client-secret -w)" pnpm e2e:real
+                                              # 9 checks on wrangler dev against the REAL pre-live API
+```
+
+After deploying:
+- open the site and check `https://murajaah.inheritingislam.com/compare/2:48/2:123`;
+- watch errors with `pnpm exec wrangler tail murajaah`;
+- check CPU time in the dashboard metrics.
+
+## Still to fill in
+
+- **Privacy policy (`/privacy`).** Two facts stay in brackets: the postal address, and the details that need Cloudflare account confirmation (its own edge-log retention, encryption at rest, the DPA).
+- **Security commitments** Hamza must confirm: MFA, the secret-rotation schedule (rotate the QF secret every 90 days with step 2), and Security Rule 6.9.
+
+## Fallback: a single Node process
+
+The same code still runs as a long-running Node process (`pnpm build && pnpm start`). There it uses the in-memory cache with its 15-minute sweep timer instead of KV. That needs about 220 MB of memory on any small always-on host.

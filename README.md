@@ -26,6 +26,8 @@ pnpm dev                      # http://localhost:3000
 pnpm build && pnpm start
 ```
 
+Deploying to Cloudflare Workers (OpenNext, Workers KV): see [docs/DEPLOY.md](docs/DEPLOY.md) (`pnpm cf:setup`, `pnpm cf:secret`, `pnpm cf:deploy`; nothing has been deployed). Local Workers runtime: `pnpm cf:preview`.
+
 With no environment variables, the app uses the credential-free public endpoint (`api.quran.com/api/v4`), which has the same routes and response shapes. To use Quran Foundation's Content API, create a **Backend/server app** in the [Developer Console](https://dev-console.quran.foundation/projects/new) and add these lines to `.env.local`:
 
 ```bash
@@ -40,8 +42,10 @@ QF_ENV=prelive            # or production, once approved
 | Command | What it does |
 |---|---|
 | `pnpm lint` / `pnpm typecheck` | ESLint (next/core-web-vitals + TypeScript), strict `tsc` |
-| `pnpm test` | 141 unit tests (Vitest): exact comparison, API client incl. shared throttling cooldown, age-limited cache with sweep, audio controller, review list, privacy-policy and report checks, glyph coverage; synthetic fixtures, no network |
+| `pnpm test` | 153 unit tests (Vitest): exact comparison, API client incl. shared throttling cooldown, age-limited cache with sweep, audio controller, review list, privacy-policy and report checks, glyph coverage; synthetic fixtures, no network |
 | `pnpm e2e` | Builds and runs the production app in pre-live mode against a local stand-in gateway, then drives it in headless Chrome (43 checks, including a fail-closed outage and browser copies aged past the limit) |
+| `pnpm e2e:cf` | The same e2e on the Cloudflare build, served by `wrangler dev` (workerd, local KV) |
+| `pnpm e2e:real` | 9 checks on the Cloudflare build against Quran Foundation's REAL pre-live API (needs `QF_CLIENT_SECRET` in the environment; see the script header) |
 | `pnpm screenshots [url] [dir]` | Phone, desktop and 200% zoom screenshots, light and dark, with Arabic font and ink-clipping checks |
 | `pnpm brand` | Rebuilds the icon PNGs, favicon sources and the brand-only 1200×630 share image (wordmark and an abstract diff motif; no Qur'anic text) from `public/brand` |
 | `pnpm measure` | Upstream requests, bytes and timings for a scripted session, written to `docs/measurements.json` |
@@ -57,7 +61,7 @@ flowchart LR
   B -. "mp3 on play" .-> A[(verses.quran.com)]
   B -. "UthmanicHafs font" .-> F[(QF font CDN)]
   B --- L[(localStorage<br/>review list, prefs)]
-  N --> C[lib/cached.ts · ContentCache<br/>refresh after 1 day, never served after 6<br/>keyed by env + resource + params, coalesced]
+  N --> C[lib/cached.ts<br/>Workers KV on Cloudflare, in-memory in Node<br/>refresh after 1 day, never served after 6 days<br/>keyed by env + resource + params, coalesced]
   C --> Q[lib/qf/client.ts<br/>OAuth2 client_credentials<br/>retries · Retry-After · concurrency 4]
   Q --> API[(QF Content API v4<br/>pre-live / production<br/>or public v4)]
 ```
@@ -66,7 +70,8 @@ flowchart LR
 app/                 routes: / · /surah/[chapter]/[[...page]] · /compare/[a] · /compare/[a]/[b] · /review · /api/verses
 components/          Ayah (verbatim words), VerseCard, controls, review list
 lib/qf/              API config, typed client, single-request content functions
-lib/content-cache.ts age-limited cache: refresh, hard 6-day limit, fail closed
+lib/content-cache.ts age-limited in-memory cache (Node): refresh, hard 6-day limit, sweep, fail closed
+lib/kv-cache.ts      the same guarantees on Workers KV (TTL instead of the sweep) + shared throttling cooldown
 lib/cached.ts        the only content path used by pages
 lib/compare/         exact symmetric comparison (exact.ts), suggestions, alignment
 lib/review/          review list rules incl. pairs (pure) and local storage

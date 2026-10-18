@@ -11,6 +11,6 @@ describe("REPORT.md claims", () => {
   it("states the open limitations", () => {
     expect(report).toMatch(/Still open, by design or until deployment/);
     expect(report).toMatch(/same-surah and whole-āyah only/);
-    expect(report).toMatch(/pre-live service is untested until credentials exist/);
+    expect(report).toMatch(/real QF pre-live service has now been tested with real credentials/);
   });
 });
