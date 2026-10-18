@@ -1493,3 +1493,7 @@ a.mention-chip:hover {
 .mentions-none {
   color: var(--muted);
 }
+.note-warn {
+  color: var(--danger);
+  font-weight: 500;
+}

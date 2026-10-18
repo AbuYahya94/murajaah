@@ -353,6 +353,39 @@ try {
   check("'Delete my data' removes the stored list and notes", left[0] === null && left[1] === null, JSON.stringify(left));
   await harvest();
 
+  // Deleting data in another tab clears the visible note here, and a later edit cannot restore it.
+  await page.goto(APP + "/compare/2:48/2:123#reflect", { waitUntil: "load" });
+  await page.waitForSelector("#pair-note");
+  await page.type("#pair-note", "secret cue");
+  await sleep(900);
+  const other = await page.browserContext().newPage();
+  await other.goto(APP + "/privacy", { waitUntil: "load" });
+  await other.click("#delete-my-data button");
+  await other.click("#delete-my-data button.btn-primary");
+  await other.close();
+  await sleep(500);
+  const afterDelete = await page.$eval("#pair-note", (t) => t.value);
+  await page.type("#pair-note", "new");
+  await sleep(900);
+  const storedAfter = await page.evaluate(() => localStorage.getItem("murajaah:notes:v1") ?? "");
+  check("Delete my data in another tab clears the note here; a later edit does not restore it", afterDelete === "" && storedAfter.includes('"new"') && !storedAfter.includes("secret"), `${JSON.stringify(afterDelete)} ${storedAfter}`);
+
+  // When the browser refuses storage, the note says it is NOT saved.
+  const blockedCtx = await browser.createBrowserContext();
+  const blocked = await blockedCtx.newPage();
+  await blocked.evaluateOnNewDocument(() => {
+    Storage.prototype.setItem = function () {
+      throw new DOMException("quota", "QuotaExceededError");
+    };
+  });
+  await blocked.goto(APP + "/compare/2:48/2:123#reflect", { waitUntil: "load" });
+  await blocked.waitForSelector("#pair-note");
+  await blocked.type("#pair-note", "cue");
+  await sleep(900);
+  const blockedMsg = await blocked.$eval(".pair-note-bar [role]", (e) => e.textContent);
+  check("a note that could not be stored says 'Not saved', not 'Saved'", /^Not saved/.test(blockedMsg ?? ""), String(blockedMsg));
+  await blockedCtx.close();
+
   // 10. Dead links
   const bad = [];
   for (const href of links) {

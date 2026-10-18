@@ -52,3 +52,37 @@ describe("notes storage", () => {
     expect(store.snapshot().notes).toEqual({});
   });
 });
+
+describe("notes after deletion and when storage is blocked (review 6)", () => {
+  let storage: FakeStorage & { rejectWrites?: boolean };
+  beforeEach(() => {
+    storage = new FakeStorage();
+    (globalThis as { window?: unknown }).window = { localStorage: storage, addEventListener() {}, removeEventListener() {} };
+  });
+
+  it("a save that was pending when Delete my data ran is discarded, so deleted text cannot come back", async () => {
+    const store = await import("@/lib/review/store");
+    const gen = store.getDataGeneration();
+    store.saveNote("2:48|2:123", "first", gen);
+    store.clearAll(); // this tab
+    expect(store.saveNote("2:48|2:123", "first, edited", gen)).toBe("discarded");
+    expect(storage.data.has("murajaah:notes:v1")).toBe(false);
+    expect(store.saveNote("2:48|2:123", "new", store.getDataGeneration())).toBe("saved");
+  });
+
+  it("a deletion in another tab also invalidates pending edits here", async () => {
+    const store = await import("@/lib/review/store");
+    const gen = store.getDataGeneration();
+    store.handleForeignDeletion("murajaah:notes:v1");
+    expect(store.getDataGeneration()).toBe(gen + 1);
+    expect(store.saveNote("2:48|2:123", "old draft", gen)).toBe("discarded");
+  });
+
+  it("reports 'unsaved' when the browser refuses storage", async () => {
+    const store = await import("@/lib/review/store");
+    storage.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+    expect(store.saveNote("2:48|2:123", "cue", store.getDataGeneration())).toBe("unsaved");
+  });
+});

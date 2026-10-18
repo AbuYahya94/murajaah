@@ -64,14 +64,49 @@ export function useNotes(): Notes {
   return useSyncExternalStore(subscribe, getNotes, () => NO_NOTES);
 }
 
-export function saveNote(key: string, text: string) {
-  lastWriteFailed = !write(NOTES_KEY, JSON.stringify(setNoteIn(getNotes(), key, text)));
+export type SaveResult = "saved" | "unsaved" | "discarded";
+
+/**
+ * Save a note. `generation` is the data generation the edit started in: if
+ * "Delete my data" ran since (here or in another tab), the edit is discarded
+ * so deleted text can never be written back. "unsaved" means the browser
+ * refused storage and the note lives only in this tab's memory.
+ */
+export function saveNote(key: string, text: string, generation = dataGeneration): SaveResult {
+  if (generation !== dataGeneration) return "discarded";
+  const ok = write(NOTES_KEY, JSON.stringify(setNoteIn(getNotes(), key, text)));
+  lastWriteFailed = !ok;
   emit();
+  return ok ? "saved" : "unsaved";
+}
+
+/**
+ * Bumped whenever the user's data is deleted: by clearAll() in this tab, or
+ * when another tab removes it (storage event with a null value, or clear()).
+ */
+let dataGeneration = 0;
+let crossTabInstalled = false;
+function installCrossTab() {
+  if (crossTabInstalled || typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+  crossTabInstalled = true;
+  window.addEventListener("storage", (e: StorageEvent) => {
+    if (e.key === null || ((e.key === NOTES_KEY || e.key === QUEUE_KEY) && e.newValue === null)) handleForeignDeletion(e.key);
+  });
+}
+
+export function getDataGeneration(): number {
+  return dataGeneration;
+}
+
+/** Changes when the user's data is deleted (in any tab). */
+export function useDataGeneration(): number {
+  return useSyncExternalStore(subscribe, getDataGeneration, () => 0);
 }
 /** Set when the last write failed, so the UI can say the change was not saved. */
 let lastWriteFailed = false;
 
 function subscribe(fn: Listener) {
+  installCrossTab();
   listeners.add(fn);
   const onStorage = (e: StorageEvent) => {
     if (e.key === QUEUE_KEY || e.key === PREFS_KEY || e.key === NOTES_KEY) fn();
@@ -162,9 +197,22 @@ export function clearAll(): ClearResult {
   prefsCache = { raw: null, value: DEFAULT_PREFS };
   notesCache = { raw: null, value: {} };
   lastWriteFailed = false;
+  dataGeneration++;
   emit();
   return { persistent };
 }
 
 /** Current snapshots, for tests and non-React callers. */
 export const snapshot = () => ({ queue: getQueue(), prefs: getPrefs(), notes: getNotes() });
+
+/**
+ * Another tab deleted data (`key` removed, or null for clear()): start a new
+ * generation so pending edits here are discarded, and drop session copies.
+ * Called by the storage-event listener; exported for tests.
+ */
+export function handleForeignDeletion(key: string | null) {
+  dataGeneration++;
+  if (key === null || key === NOTES_KEY) memory.delete(NOTES_KEY);
+  if (key === null || key === QUEUE_KEY) memory.delete(QUEUE_KEY);
+  emit();
+}
