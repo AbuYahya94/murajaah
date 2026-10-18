@@ -124,6 +124,8 @@ export class QfClient {
         if (this.config.mode !== "public") {
           headers["x-auth-token"] = await this.getToken();
           headers["x-client-id"] = this.config.clientId!;
+          // The token await can take a while; another request may have been told to wait meanwhile.
+          this.checkCooldown(path);
         }
         this.stats.requests++;
         res = await this.fetchImpl(url, { headers, signal: AbortSignal.timeout(this.timeoutMs) });

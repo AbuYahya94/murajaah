@@ -252,4 +252,34 @@ describe("QfClient (client credentials)", () => {
   });
 });
 
+describe("QfClient shared cooldown during token acquisition (review 4)", () => {
+  it("re-checks the cooldown after awaiting the token, before the content fetch", async () => {
+    const now = 0;
+    const urls: string[] = [];
+    let releaseToken: (() => void) | null = null;
+    const client = new QfClient({
+      config: PRELIVE,
+      now: () => now,
+      random: () => 1,
+      sleep: async () => {},
+      fetch: async (url) => {
+        urls.push(url);
+        if (url.endsWith("/oauth2/token")) {
+          await new Promise<void>((r) => (releaseToken = r));
+          return json({ access_token: "t1", expires_in: 3600 });
+        }
+        return json({ ok: 1 });
+      },
+    });
+    const a = client.get("/a").catch((e: unknown) => e);
+    await new Promise((r) => setTimeout(r, 0)); // /a is awaiting the token
+    // Meanwhile another, already-authenticated request was told by QF to wait 5 minutes.
+    (client as unknown as { cooldownUntil: number }).cooldownUntil = now + 300_000;
+    releaseToken!();
+    const err = await a;
+    expect(err).toBeInstanceOf(QfError);
+    expect(urls.filter((u) => !u.endsWith("/oauth2/token"))).toEqual([]);
+  });
+});
+
 vi.restoreAllMocks();
