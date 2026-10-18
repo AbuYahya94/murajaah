@@ -14,6 +14,7 @@ export function VerseCard({
   translation,
   audio,
   kinds,
+  details,
   headingLevel = 2,
 }: {
   verse: Verse;
@@ -21,6 +22,7 @@ export function VerseCard({
   translation: string | undefined;
   audio: string | undefined;
   kinds?: Record<number, Kind>;
+  details?: Record<number, "vowels" | "changed">;
   headingLevel?: 2 | 3;
 }) {
   const H = headingLevel === 2 ? "h2" : "h3";
@@ -41,7 +43,7 @@ export function VerseCard({
         <PlayButton verseKey={verse.key} src={audio} reciter={RECITER} />
         <ReviewToggle verseKey={verse.key} />
       </div>
-      <Ayah verse={verse} kinds={kinds} as="div" />
+      <Ayah verse={verse} kinds={kinds} details={details} as="div" />
       {translation ? (
         <div className="translation-block">
           <p className="translation" lang="en" translate="no">

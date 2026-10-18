@@ -94,6 +94,33 @@ export function exactWord(word: string): string {
   return out.normalize("NFC");
 }
 
+/** Diacritics that do not change which letters are written (hamza marks are letters, so 0654/0655 stay). */
+const DIACRITIC: Array<[number, number]> = [
+  [0x0610, 0x061a],
+  [0x064b, 0x0653], // ḥarakāt, tanwīn, shadda, sukūn, madda
+  [0x0656, 0x065f],
+  [0x0670, 0x0670], // dagger alif
+  [0x06d6, 0x06ed], // Qur'anic marks, small letters
+  [0x08d3, 0x08ff],
+  [0x0640, 0x0640], // tatweel (a carrier, not a letter)
+];
+
+/**
+ * The LETTERS key: the word's letters exactly as written (no folding of alif
+ * forms, hamza seats, tāʾ marbūṭa or alif maqṣūra), with vowels and marks
+ * removed. Two words with equal letters keys but different exact keys differ
+ * only in vowels or marks; different letters keys mean different letters.
+ */
+export function lettersWord(word: string): string {
+  let out = "";
+  for (const ch of exactWord(word).normalize("NFD")) {
+    const cp = ch.codePointAt(0)!;
+    if (DIACRITIC.some(([lo, hi]) => cp >= lo && cp <= hi)) continue;
+    out += ch;
+  }
+  return out;
+}
+
 /** Normalize a list of words, dropping any that become empty. */
 export function normalizeWords(words: string[]): string[] {
   return words.map(normalizeWord).filter((w) => w.length > 0);

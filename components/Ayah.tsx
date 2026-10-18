@@ -13,6 +13,7 @@ import type { Verse } from "@/lib/types";
 export function Ayah({
   verse,
   kinds,
+  details,
   positions,
   as: Tag = "p",
   className = "ayah",
@@ -21,6 +22,8 @@ export function Ayah({
 }: {
   verse: Verse;
   kinds?: Record<number, Kind>;
+  /** For moved words that also differ in vowels or letters. */
+  details?: Record<number, "vowels" | "changed">;
   /** Render only these word positions (a clause row). The end marker shows if the last word is included. */
   positions?: number[];
   as?: "p" | "div" | "span";
@@ -42,8 +45,9 @@ export function Ayah({
         </span>
       );
     const k = kinds?.[w.p];
+    const extra = k === "moved" ? details?.[w.p] : undefined;
     return k && k !== "same" ? (
-      <mark className={`d-${k}`} data-kind={k} data-p={w.p}>
+      <mark className={`d-${k}${extra ? ` also-${extra}` : ""}`} data-kind={k} data-detail={extra} data-p={w.p}>
         {w.t}
       </mark>
     ) : (

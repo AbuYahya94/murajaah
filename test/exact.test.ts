@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compareExact } from "@/lib/compare/exact";
 import { exactWord, normalizeWord } from "@/lib/quran/normalize";
-import { cp, verse, BEH, DAMMA, FATHA, KASRA, NOON, MEEM } from "./helpers";
+import { cp, verse, ALEF, ALEF_WASLA, BEH, DAMMA, FATHA, HEH, KASRA, LAM, MEEM, NOON, SHADDA, TEH_MARBUTA } from "./helpers";
 
 /**
  * Placeholder words: each name maps to a distinct string of Arabic letters
@@ -102,5 +102,51 @@ describe("compareExact edge cases", () => {
     expect(c.identical).toBe(true);
     expect(c.rows).toEqual([{ kind: "same", a: [1, 2, 3], b: [1, 2, 3] }]);
     expect(c.differences).toEqual([]);
+  });
+});
+
+describe("compareExact: moved words and folded letters (review 2)", () => {
+  // The shape of 2:153 / 2:257: the divine name moves AND its case vowel differs
+  // (fatha in one, damma in the other). Built from code points.
+  const allahWith = (vowel: number) => cp(ALEF_WASLA, LAM, LAM, SHADDA, FATHA, HEH, vowel);
+
+  it("judges a moved word exactly: moved AND vowels differ", () => {
+    const a = verse("2:153", [w("aa"), allahWith(FATHA), w("bb"), w("cc"), w("dd")]);
+    const b = verse("2:257", [w("aa"), w("bb"), w("cc"), allahWith(DAMMA), w("dd")]);
+    const c = compareExact(a, b);
+    expect(c.marksA[2]).toBe("moved");
+    expect(c.marksB[4]).toBe("moved");
+    expect(c.detailA).toEqual({ 2: "vowels" });
+    expect(c.detailB).toEqual({ 4: "vowels" });
+    expect(c.differences).toEqual([{ type: "moved", a: [2], b: [4], detail: "vowels" }]);
+    const r = compareExact(b, a);
+    expect(r.detailA).toEqual(c.detailB);
+  });
+
+  it("reports a moved word with identical text as moved only", () => {
+    const g = allahWith(DAMMA);
+    const c = compareExact(verse("2:20", [g, w("bb"), w("cc")]), verse("2:21", [w("bb"), w("cc"), g]));
+    expect(c.detailA).toEqual({});
+    expect(c.differences).toEqual([{ type: "moved", a: [1], b: [3] }]);
+  });
+
+  it("never calls a letter difference hidden by folding 'vowels' (tāʾ marbūṭa vs hāʾ)", () => {
+    const a = verse("2:30", [w("aa"), cp(BEH, FATHA, NOON, TEH_MARBUTA)]);
+    const b = verse("2:31", [w("aa"), cp(BEH, FATHA, NOON, HEH)]);
+    const c = compareExact(a, b);
+    expect(c.marksA[2]).toBe("changed");
+    expect(c.differences).toEqual([{ type: "changed", a: [2], b: [2] }]);
+    expect(c.sameLetters).toBe(false);
+  });
+
+  it("treats alif waṣla vs plain alif as a letter difference, not vowels", () => {
+    const c = compareExact(verse("2:32", [cp(ALEF_WASLA, LAM, MEEM)]), verse("2:33", [cp(ALEF, LAM, MEEM)]));
+    expect(c.marksA[1]).toBe("changed");
+  });
+
+  it("keeps genuine diacritic-only differences as vowels", () => {
+    const c = compareExact(verse("2:34", [cp(BEH, KASRA, NOON)]), verse("2:35", [cp(BEH, FATHA, NOON)]));
+    expect(c.marksA[1]).toBe("vowels");
+    expect(c.sameLetters).toBe(true);
   });
 });

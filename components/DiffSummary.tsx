@@ -21,6 +21,17 @@ function Ar({ verse, ps }: { verse: Verse; ps: number[] }) {
   );
 }
 
+/** A moved word that is not written identically in both: say how, with both forms. */
+function AlsoDiffers({ d, a, b }: { d: Difference; a: Verse; b: Verse }) {
+  if (!d.detail) return null;
+  return (
+    <span className="also">
+      {d.detail === "vowels" ? "and its vowels differ: " : "and a letter differs: "}
+      <span className="pair-key">{a.key}</span> <Ar verse={a} ps={d.a} /> <span className="pair-key">{b.key}</span> <Ar verse={b} ps={d.b} />
+    </span>
+  );
+}
+
 /**
  * Plain-language list of the differences, in reading order. Two moved words
  * that trade places with each other are reported once, as an order swap.
@@ -45,6 +56,8 @@ export function DiffSummary({ cmp, a, b }: { cmp: ExactComparison; a: Verse; b: 
           body: (
             <>
               <Ar verse={a} ps={d.a} /> and <Ar verse={a} ps={partner.a} /> come in the opposite order
+              <AlsoDiffers d={d} a={a} b={b} />
+              <AlsoDiffers d={partner} a={a} b={b} />
             </>
           ),
         });
@@ -55,6 +68,7 @@ export function DiffSummary({ cmp, a, b }: { cmp: ExactComparison; a: Verse; b: 
           body: (
             <>
               <Ar verse={a} ps={d.a} /> is word {d.a[0]} in {a.key} and word {d.b[0]} in {b.key}
+              <AlsoDiffers d={d} a={a} b={b} />
             </>
           ),
         });
@@ -110,7 +124,7 @@ export function Legend({ kinds }: { kinds: Set<string> }) {
     ["moved", "Same word, different place"],
     ["changed", "Different word"],
     ["added", "Only in this āyah"],
-    ["vowels", "Same letters, different vowels"],
+    ["vowels", "Same letters, different vowels or marks"],
   ];
   const shown = all.filter(([k]) => kinds.has(k));
   if (shown.length === 0) return null;

@@ -1,4 +1,4 @@
-import { exactWord, normalizeWord } from "../quran/normalize.ts";
+import { exactWord, lettersWord, normalizeWord } from "../quran/normalize.ts";
 import { alignPairs } from "./diff.ts";
 import { cmpKey } from "./order.ts";
 import type { Verse } from "../types.ts";
@@ -13,11 +13,15 @@ import type { Verse } from "../types.ts";
  *
  * - same:    the same word in the corresponding place;
  * - vowels:  the same letters in the corresponding place, but different
- *            vowels or recitation marks;
+ *            vowels or recitation marks (letters compared exactly, unfolded);
  * - moved:   the word occurs in both āyāt, but in a different order
  *            (for example two clauses whose order is swapped);
- * - changed: a different word stands in the corresponding place;
+ * - changed: a different word stands in the corresponding place, or the
+ *            same word with a different letter (e.g. a different hamza seat);
  * - added:   the word has no counterpart in the other āyah.
+ *
+ * Moved words are judged exactly too: `detailA/detailB` say when a moved
+ * word ALSO differs in vowels or letters from its counterpart.
  *
  * Symmetry: the result never depends on argument order. The pair is put in
  * muṣḥaf order before aligning, and moves are found as the common words that
@@ -39,6 +43,8 @@ export interface Difference {
   type: "moved" | "changed" | "added" | "vowels";
   a: number[];
   b: number[];
+  /** For a moved word: it also differs in vowels, or in letters, from its counterpart. */
+  detail?: "vowels" | "changed";
 }
 
 export interface ExactComparison {
@@ -48,6 +54,9 @@ export interface ExactComparison {
   sameLetters: boolean;
   marksA: Record<number, Kind>;
   marksB: Record<number, Kind>;
+  /** Moved words that also differ from their counterpart, by position. */
+  detailA: Record<number, "vowels" | "changed">;
+  detailB: Record<number, "vowels" | "changed">;
   rows: Row[];
   differences: Difference[];
 }
@@ -55,10 +64,17 @@ export interface ExactComparison {
 interface Tok {
   p: number;
   loose: string;
+  letters: string;
   exact: string;
 }
 
-const toks = (v: Verse): Tok[] => v.words.map((w) => ({ p: w.p, loose: normalizeWord(w.t), exact: exactWord(w.t) }));
+const toks = (v: Verse): Tok[] => v.words.map((w) => ({ p: w.p, loose: normalizeWord(w.t), letters: lettersWord(w.t), exact: exactWord(w.t) }));
+
+/** Two corresponding words: identical, vowels/marks only, or a letter difference. */
+function judge(x: Tok, y: Tok): "same" | "vowels" | "changed" {
+  if (x.exact === y.exact) return "same";
+  return x.letters === y.letters ? "vowels" : "changed";
+}
 
 /** Length of the longest strictly increasing subsequence. */
 function lisLength(seq: number[]): number {
@@ -82,7 +98,7 @@ export function compareExact(a: Verse, b: Verse): ExactComparison {
   const B = toks(b);
 
   const identical = A.length === B.length && A.every((t, i) => t.exact === B[i]!.exact);
-  const sameLetters = !identical && A.length === B.length && A.every((t, i) => t.loose === B[i]!.loose);
+  const sameLetters = !identical && A.length === B.length && A.every((t, i) => t.letters === B[i]!.letters);
 
   // 1. Words that occur exactly once in each āyah (by discovery key) are unambiguous correspondences.
   const count = (ts: Tok[]) => ts.reduce((m, t) => m.set(t.loose, (m.get(t.loose) ?? 0) + 1), new Map<string, number>());
@@ -140,8 +156,15 @@ export function compareExact(a: Verse, b: Verse): ExactComparison {
   // 5. Label every word.
   const kindA: Kind[] = A.map(() => "added");
   const kindB: Kind[] = B.map(() => "added");
-  for (const [i, j] of matched) kindA[i] = kindB[j] = A[i]!.exact === B[j]!.exact ? "same" : "vowels";
+  for (const [i, j] of matched) kindA[i] = kindB[j] = judge(A[i]!, B[j]!);
+  const letterChanges = matched.filter(([i]) => kindA[i] === "changed");
   for (const [i, j] of moved) kindA[i] = kindB[j] = "moved";
+  const detailA: Record<number, "vowels" | "changed"> = {};
+  const detailB: Record<number, "vowels" | "changed"> = {};
+  for (const [i, j] of moved) {
+    const d = judge(A[i]!, B[j]!);
+    if (d !== "same") detailA[A[i]!.p] = detailB[B[j]!.p] = d;
+  }
   // Unmatched words: "changed" when the other āyah has unmatched words in the
   // same gap between matched words, otherwise "added".
   const gapOf = (x: number, side: 0 | 1) => matched.filter((m) => m[side] < x).length;
@@ -166,8 +189,12 @@ export function compareExact(a: Verse, b: Verse): ExactComparison {
 
   // 6. Differences in reading order of āyah A.
   const events: Array<[number, Difference]> = [];
-  for (const [i, j] of [...moved].sort((x, y) => x[0] - y[0])) events.push([i, { type: "moved", a: [A[i]!.p], b: [B[j]!.p] }]);
+  for (const [i, j] of [...moved].sort((x, y) => x[0] - y[0])) {
+    const d = detailA[A[i]!.p];
+    events.push([i, { type: "moved", a: [A[i]!.p], b: [B[j]!.p], ...(d ? { detail: d } : {}) }]);
+  }
   for (const [i, j] of matched) if (kindA[i] === "vowels") events.push([i, { type: "vowels", a: [A[i]!.p], b: [B[j]!.p] }]);
+  for (const [i, j] of letterChanges) events.push([i, { type: "changed", a: [A[i]!.p], b: [B[j]!.p] }]);
   for (const [g, d] of changeAt) {
     const firstA = d.a.length ? A.findIndex((t) => t.p === d.a[0]) : (matched[g - 1]?.[0] ?? -1) + 0.5;
     events.push([firstA, d]);
@@ -180,6 +207,8 @@ export function compareExact(a: Verse, b: Verse): ExactComparison {
     sameLetters,
     marksA: Object.fromEntries(A.map((t, i) => [t.p, kindA[i]!])),
     marksB: Object.fromEntries(B.map((t, j) => [t.p, kindB[j]!])),
+    detailA,
+    detailB,
     rows: buildRows(A, B, matched, kindA, kindB, moved),
     differences,
   };
@@ -245,7 +274,9 @@ function flip(r: ExactComparison): ExactComparison {
     sameLetters: r.sameLetters,
     marksA: r.marksB,
     marksB: r.marksA,
+    detailA: r.detailB,
+    detailB: r.detailA,
     rows: r.rows.map((row) => ({ kind: row.kind, a: row.b, b: row.a })),
-    differences: r.differences.map((d) => ({ type: d.type, a: d.b, b: d.a })),
+    differences: r.differences.map((d) => ({ ...d, a: d.b, b: d.a })),
   };
 }

@@ -119,6 +119,12 @@ try {
   );
   const headline = await page.$eval(".diff-list", (l) => [...l.querySelectorAll(".tag")].map((t) => t.textContent).join(","));
   check("summary names an order swap and a word change", headline === "Order swapped,Different words", headline);
+  // A moved word whose vowels also differ (the divine name in 2:153 and 2:257).
+  await page.goto(APP + "/compare/2:153/2:257", { waitUntil: "load" });
+  const allah = await page.$$eval(".compare-card", (cards) =>
+    cards.map((c) => [...c.querySelectorAll("mark[data-detail]")].map((m) => `${m.dataset.kind}+${m.dataset.detail}:${m.dataset.p}`).join(" ")),
+  );
+  check("2:153/2:257 marks the moved divine name as moved AND vowels differ", allah[0] === "moved+vowels:8" && allah[1] === "moved+vowels:1", allah.join(" | "));
   // Swap sides must mirror, not re-decide, the marks.
   await page.goto(APP + "/compare/2:123/2:48", { waitUntil: "load" });
   const swapped = await page.$$eval(".compare-card", (cards) =>

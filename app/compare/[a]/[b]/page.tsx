@@ -31,7 +31,7 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
   const [A, B] = await Promise.all([verseBundle(ka.chapter, ka.verse), verseBundle(kb.chapter, kb.verse)]);
   if (!A || !B) notFound();
   const cmp = compareExact(A.verse, B.verse);
-  const kinds = new Set([...Object.values(cmp.marksA), ...Object.values(cmp.marksB)]);
+  const kinds = new Set<string>([...Object.values(cmp.marksA), ...Object.values(cmp.marksB), ...Object.values(cmp.detailA)]);
 
   return (
     <div className="wrap">
@@ -77,11 +77,11 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
               <div key={i} className="clause clause-diff" role="row">
                 <div role="cell">
                   <span className="clause-label">{ka.key}</span>
-                  <Ayah verse={A.verse} kinds={cmp.marksA} positions={row.a} as="div" className="ayah clause-text" end={false} />
+                  <Ayah verse={A.verse} kinds={cmp.marksA} details={cmp.detailA} positions={row.a} as="div" className="ayah clause-text" end={false} />
                 </div>
                 <div role="cell">
                   <span className="clause-label">{kb.key}</span>
-                  <Ayah verse={B.verse} kinds={cmp.marksB} positions={row.b} as="div" className="ayah clause-text" end={false} />
+                  <Ayah verse={B.verse} kinds={cmp.marksB} details={cmp.detailB} positions={row.b} as="div" className="ayah clause-text" end={false} />
                 </div>
               </div>
             ),
@@ -109,8 +109,8 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
           </div>
         </div>
         <div className="compare-grid">
-          <VerseCard verse={A.verse} chapter={ka.chapter} translation={A.translation} audio={A.audio} kinds={cmp.marksA} />
-          <VerseCard verse={B.verse} chapter={kb.chapter} translation={B.translation} audio={B.audio} kinds={cmp.marksB} />
+          <VerseCard verse={A.verse} chapter={ka.chapter} translation={A.translation} audio={A.audio} kinds={cmp.marksA} details={cmp.detailA} />
+          <VerseCard verse={B.verse} chapter={kb.chapter} translation={B.translation} audio={B.audio} kinds={cmp.marksB} details={cmp.detailB} />
         </div>
       </section>
     </div>
