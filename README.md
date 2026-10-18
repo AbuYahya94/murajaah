@@ -40,8 +40,8 @@ QF_ENV=prelive            # or production, once approved
 | Command | What it does |
 |---|---|
 | `pnpm lint` / `pnpm typecheck` | ESLint (next/core-web-vitals + TypeScript), strict `tsc` |
-| `pnpm test` | 126 unit tests (Vitest): exact comparison, API client incl. shared throttling cooldown, age-limited cache with sweep, audio controller, review list, privacy-policy and report checks, glyph coverage; synthetic fixtures, no network |
-| `pnpm e2e` | Builds and runs the production app in pre-live mode against a local stand-in gateway, then drives it in headless Chrome (38 checks, including a fail-closed outage and browser copies aged past the limit) |
+| `pnpm test` | 135 unit tests (Vitest): exact comparison, API client incl. shared throttling cooldown, age-limited cache with sweep, audio controller, review list, privacy-policy and report checks, glyph coverage; synthetic fixtures, no network |
+| `pnpm e2e` | Builds and runs the production app in pre-live mode against a local stand-in gateway, then drives it in headless Chrome (41 checks, including a fail-closed outage and browser copies aged past the limit) |
 | `pnpm screenshots [url] [dir]` | Phone, desktop and 200% zoom screenshots, light and dark, with Arabic font and ink-clipping checks |
 | `pnpm brand` | Rebuilds the icon PNGs, favicon sources and the brand-only 1200×630 share image (wordmark and an abstract diff motif; no Qur'anic text) from `public/brand` |
 | `pnpm measure` | Upstream requests, bytes and timings for a scripted session, written to `docs/measurements.json` |

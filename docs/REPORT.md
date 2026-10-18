@@ -171,6 +171,13 @@ Fixed after the third review (each with a test that failed before):
 - **Browser copies.** Content in open tabs, in history restores and in the review list now expires at the same limit (see "Content retention and caching").
 - **Small fixes.** The missing space in "… and its vowels differ" is fixed. New guard tests lock in that dissimilar pairs, such as 2:153 with 2:257, are never suggested.
 
+Fixed after reviews of the brand and reflection work (each with a test that failed before):
+- **Share image.** The share image embedded an app screenshot, i.e. API Qur'an text stored permanently. It is now brand-only: the wordmark and an abstract diagram with no letters.
+- **Screenshots.** Committed screenshots also contained API text. They are git-ignored, purged from history (nothing had been pushed), and generated locally with `pnpm screenshots`. A test fails if any image outside the brand allowlist is committed.
+- **Find in tafsir.** Matching now keeps lexical letters distinct (hamza, tāʾ marbūṭa), so مَاء no longer matches ما.
+- **Notes.** "Delete my data", in any tab, clears the visible draft and discards pending saves. When the browser refuses storage, the note says "Not saved".
+- **Find-in-tafsir links.** Their accessible names now include the Arabic word.
+
 Still open, by design or until deployment:
 - **Discovery scope.** Look-alike discovery is same-surah and whole-āyah only. Cross-surah look-alikes and short embedded phrases are not found.
 - **Pre-live unverified.** The real QF pre-live service is untested until credentials exist.
@@ -183,12 +190,12 @@ Still open, by design or until deployment:
 
 - **Controls and contrast.** Keyboard operable throughout, visible focus, labelled controls, ≥4.5:1 contrast, reduced-motion respected, light and dark themes.
 - **Change markers.** Each kind of change has its own *shape*, so none relies on colour alone: dashed outline for moved, underline for changed, double underline for added, dotted for vowels.
-- **Arabic text.** Arabic is never typed into the code. `scripts/screenshots.mjs` checks every screen at 390 px, at 1440 px and at 200% zoom, in light and dark, plus compact density. On each it checks that UthmanicHafs really loaded, that no word's measured ink exceeds its line box (no clipped marks), and that nothing scrolls sideways: 45 of 45 pass, including the 2:153/2:257 comparison.
+- **Arabic text.** Arabic is never typed into the code. `scripts/screenshots.mjs` checks every screen at 390 px, at 1440 px and at 200% zoom, in light and dark, plus compact density. On each it checks that UthmanicHafs really loaded, that no word's measured ink exceeds its line box (no clipped marks), and that nothing scrolls sideways: 45 of 45 pass, including the 2:153/2:257 comparison. The screenshots stay on the developer's machine; they are not committed, because they show API Qur'an text.
 - **UI font.** A unit test fails if UI text uses a character the UI font lacks.
 
 ## Testing
 
-- **Unit.** 126 Vitest tests:
+- **Unit.** 135 Vitest tests:
   - the comparison: exact positions on the 2:48/2:123 shape, symmetry, vowel-only, presentational marks, a single move, additions against substitutions, moved with vowels, folded letter differences;
   - the API client: retries, `Retry-After` within and beyond the cap, token-endpoint retries, the shared cooldown, single-flight token, 401 recovery;
   - the content cache: fresh, stale, expired, shared refresh, failed refresh up to the limit, purge on read and on a timer, LRU;
@@ -198,13 +205,15 @@ Still open, by design or until deployment:
   - tafsir parsing (sanitized, verbatim) and find-in-tafsir matching (normalized exact match, dagger-alif spelling, no prefix matching), pair notes and their storage;
   - the review list: pairs and defensive parsing;
   - config and glyph coverage.
-- **End-to-end.** `pnpm e2e`: 38 of 38 checks pass. The production build runs in pre-live mode against a local stand-in gateway, which enforces QF's token and header contract and forwards to the public API for real data. It covers:
+- **End-to-end.** `pnpm e2e`: 41 of 41 checks pass. The production build runs in pre-live mode against a local stand-in gateway, which enforces QF's token and header contract and forwards to the public API for real data. It covers:
   - the token on first request, the basmala, the Similar chip, the exact marks on live data (2:48/2:123, and 2:153/2:257 moved with vowels), and Swap symmetry;
   - keyboard review toggle and persistence;
   - saving a pair and word-by-word reveal;
   - audio with the mini-player, pause on navigation, and on Review the label matching the āyah actually loaded;
   - tafsir for both āyāt, a differing word found and jumped to, the pair note persisting and reappearing in Review, the reflection links;
-  - Delete my data, including notes;
+  - Delete my data, including notes, and a deletion in another tab clearing an open note;
+  - a storage-blocked browser showing "Not saved";
+  - no false tafsir mention of ما for مَاء on 2:22/2:21;
   - token refresh, 401 recovery, and a fail-closed outage with retry;
   - content aged past a 12-second limit while the API is down: an open tab, a history entry and the review list all stop showing it;
   - 2:257 never suggested for 2:153;
