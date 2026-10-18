@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { createPlayer, type AudioLike } from "@/lib/audio-player";
 
 class FakeAudio implements AudioLike {
+  /** When set, play() returns a promise the test settles by hand. */
+  manual = false;
+  pendingPlays: Array<{ src: string; resolve: () => void; reject: (e: Error) => void }> = [];
   src = "";
   paused = true;
   currentTime = 0;
@@ -13,11 +16,16 @@ class FakeAudio implements AudioLike {
   emit(t: string) {
     (this.handlers.get(t) ?? []).forEach((f) => f());
   }
-  async play() {
-    if (!this.src) throw new Error("no source");
+  play(): Promise<void> {
+    if (!this.src) return Promise.reject(new Error("no source"));
+    const src = this.src;
+    this.plays.push(src);
+    if (this.manual) {
+      return new Promise<void>((resolve, reject) => this.pendingPlays.push({ src, resolve, reject }));
+    }
     this.paused = false;
-    this.plays.push(this.src);
     this.emit("playing");
+    return Promise.resolve();
   }
   pause() {
     if (!this.paused) {
@@ -116,5 +124,51 @@ describe("audio player", () => {
     await player.play("1:3", "u/1-3.mp3");
     expect(calls).toHaveLength(0);
     expect(fake.src).toBe("u/1-3.mp3");
+  });
+});
+
+describe("audio player: late outcomes of superseded playback (review 3)", () => {
+  it("an obsolete resume that rejects later does not mark the newly selected āyah as errored", async () => {
+    const { fake, player, calls } = setup();
+    const first = player.play("2:48");
+    calls[0]!.resolve("u/2-48.mp3");
+    await first;
+    player.pause();
+    fake.manual = true;
+    void player.play("2:48"); // resume; its play() promise is still pending
+    const resume = fake.pendingPlays[0]!;
+    fake.manual = false;
+    const next = player.play("2:123", "u/2-123.mp3"); // user selects another āyah
+    await next;
+    expect(player.getState()).toMatchObject({ key: "2:123", status: "playing" });
+    resume.reject(new Error("AbortError: play() interrupted")); // the old resume fails late
+    await flush();
+    expect(player.getState()).toMatchObject({ key: "2:123", status: "playing" });
+  });
+
+  it("an obsolete repeat that rejects later does not mark the next āyah as errored", async () => {
+    const { fake, player } = setup();
+    player.cycleRepeat(); // 3x
+    await player.play("1:1", "u/1-1.mp3");
+    fake.manual = true;
+    fake.emit("ended"); // repeat starts; its play() is pending
+    const repeat = fake.pendingPlays[0]!;
+    fake.manual = false;
+    await player.play("1:2", "u/1-2.mp3");
+    repeat.reject(new Error("interrupted"));
+    await flush();
+    expect(player.getState()).toMatchObject({ key: "1:2", status: "playing" });
+  });
+
+  it("an obsolete first play() that rejects after a new selection is ignored", async () => {
+    const { fake, player } = setup();
+    fake.manual = true;
+    await player.play("1:3", "u/1-3.mp3");
+    const old = fake.pendingPlays[0]!;
+    fake.manual = false;
+    await player.play("1:4", "u/1-4.mp3");
+    old.reject(new Error("interrupted"));
+    await flush();
+    expect(player.getState()).toMatchObject({ key: "1:4", status: "playing" });
   });
 });

@@ -10,6 +10,9 @@
  *   left playing under a new label.
  * - Resuming is allowed only when the element holds this āyah's audio.
  * - `cancel()` (used on navigation) aborts pending work and pauses.
+ * - Every async outcome (lookup, play(), resume, repeat) is checked against
+ *   the generation that started it, so a late failure of an older attempt
+ *   can never mark the current āyah as errored.
  */
 
 export interface AudioLike {
@@ -80,7 +83,10 @@ export function createPlayer({ createAudio, lookup }: PlayerDeps) {
       if (done < state.repeat) {
         set({ done });
         a.currentTime = 0;
-        a.play().catch(() => set({ status: "error" }));
+        const gen = seq;
+        a.play().catch(() => {
+          if (gen === seq) set({ status: "error" }); // ignore if superseded meanwhile
+        });
       } else set({ done, status: "paused" });
     });
     return a;
@@ -89,13 +95,17 @@ export function createPlayer({ createAudio, lookup }: PlayerDeps) {
   async function play(key: string, src?: string) {
     const a = audio();
     // Resume only if the element already holds this āyah's audio.
+    // Every attempt, including a resume, is a new generation: any late outcome
+    // of an older attempt (a rejected play(), a lookup) is ignored.
+    const id = ++seq;
     if (loadedKey === key && state.key === key && state.status !== "error") {
       if (state.done >= state.repeat) set({ done: 0 });
       set({ status: "loading" });
-      a.play().catch(() => set({ status: "error" }));
+      a.play().catch(() => {
+        if (id === seq) set({ status: "error" });
+      });
       return;
     }
-    const id = ++seq;
     pending?.abort();
     const ctrl = new AbortController();
     pending = ctrl;
