@@ -1,7 +1,8 @@
 /**
- * Comparison-only normalization of Qur'anic words.
+ * Two keys for Qur'anic words; neither is ever displayed.
  *
- * The output is a matching key, never display text: it drops every vowel,
+ * - `normalizeWord` is the DISCOVERY key, deliberately lossy: it is used only
+ *   to find candidate look-alikes and to line up corresponding words. It drops every vowel,
  * Qur'anic annotation and stop mark, and folds letter variants (alif waṣla,
  * hamza seats, tāʾ marbūṭa, alif maqṣūra) so that two spellings of the same
  * word compare equal. The UI always shows the API's own words.
@@ -60,6 +61,37 @@ export function normalizeWord(word: string): string {
     if ((cp >= 0x0620 && cp <= 0x064a) || (cp >= 0x066e && cp <= 0x06d3)) out += ch;
   }
   return out;
+}
+
+/**
+ * Code points that are presentational in the KFGQPC Hafs text: pause (waqf)
+ * marks, the rub' al-hizb ornament, the sajdah sign, spacing and joiners.
+ * Everything else, including every vowel, shadda, sukun, madd, small letter
+ * and the small high sin, is part of what is recited and is kept.
+ */
+const PRESENTATIONAL: Array<[number, number]> = [
+  [0x06d6, 0x06db], // small high ligatures and three dots: pause marks
+  [0x06de, 0x06de], // rub' al-hizb
+  [0x06e9, 0x06e9], // place of sajdah
+  [0x0020, 0x0020],
+  [0x00a0, 0x00a0],
+  [0x200b, 0x200f],
+];
+
+/**
+ * The EXACT key: the verbatim word with only presentational marks removed.
+ * Two words with equal exact keys are recited the same; words whose
+ * discovery keys match but exact keys differ have the same letters with
+ * different vowels or marks.
+ */
+export function exactWord(word: string): string {
+  let out = "";
+  for (const ch of word) {
+    const cp = ch.codePointAt(0)!;
+    if (PRESENTATIONAL.some(([lo, hi]) => cp >= lo && cp <= hi)) continue;
+    out += ch;
+  }
+  return out.normalize("NFC");
 }
 
 /** Normalize a list of words, dropping any that become empty. */

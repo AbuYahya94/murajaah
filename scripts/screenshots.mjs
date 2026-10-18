@@ -98,7 +98,7 @@ for (const [name, path] of pages.filter(([n]) => !only || only.includes(n))) {
         DESC,
       );
       const file = `${out}/${name}-${vp}-${scheme}.png`;
-      await page.screenshot({ path: file, fullPage: false });
+      await page.screenshot({ path: file, fullPage: process.env.FULL === "1" });
       const bad = (report.quranRuns > 0 && !report.loaded.includes("loaded")) || report.problems.length > 0 || report.overflowX;
       if (bad) failures++;
       console.log(`${bad ? "FAIL" : "ok  "} ${file} runs=${report.quranRuns} font=${report.loaded.join("/") || "-"} ink=${report.problems.length} overflowX=${report.overflowX} ${[...new Set(report.problems)].join("; ")}`);

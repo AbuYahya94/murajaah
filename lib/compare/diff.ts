@@ -39,6 +39,32 @@ export function align(a: readonly string[], b: readonly string[]): Alignment {
   return { lcs: t[0]!, onlyA, onlyB };
 }
 
+/**
+ * Matched index pairs of a longest common subsequence, in order. Ties are
+ * broken deterministically (prefer advancing in `a`); callers that need
+ * symmetry canonicalize the argument order first.
+ */
+export function alignPairs(a: readonly string[], b: readonly string[]): Array<[number, number]> {
+  const n = a.length;
+  const m = b.length;
+  const w = m + 1;
+  const t = new Uint16Array((n + 1) * w);
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      t[i * w + j] = a[i] === b[j] ? t[(i + 1) * w + j + 1]! + 1 : Math.max(t[(i + 1) * w + j]!, t[i * w + j + 1]!);
+    }
+  }
+  const out: Array<[number, number]> = [];
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) out.push([i++, j++]);
+    else if (t[(i + 1) * w + j]! >= t[i * w + j + 1]!) i++;
+    else j++;
+  }
+  return out;
+}
+
 /** Group sorted indexes into contiguous runs: [1,2,5] -> [[1,2],[5]]. */
 export function runs(indexes: readonly number[]): number[][] {
   const out: number[][] = [];

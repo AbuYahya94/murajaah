@@ -1,28 +1,55 @@
 import { Fragment } from "react";
+import type { Kind } from "@/lib/compare/exact";
 import type { Verse } from "@/lib/types";
 
 /**
- * Renders an āyah verbatim from the API's words. Optional `marked` positions
- * are wrapped in <mark> (tint + underline, so the cue is not colour alone).
- * The Arabic run contains only API text and spaces; no Latin characters are
- * placed inside it, so the Qur'an font never falls back mid-āyah. The last
- * word and the āyah-end marker are kept together so the marker never sits
- * alone on a line.
+ * Renders an āyah (or a run of its words) verbatim from the API's words.
+ * `kinds` marks differences by type; each type has its own shape (tint,
+ * outline, underline style), so the cue never relies on colour alone.
+ * The Arabic run holds only API text and spaces (no Latin characters), so the
+ * Qur'an font never falls back mid-āyah. The last word and the āyah-end
+ * marker stay together so the marker never sits alone on a line.
  */
-export function Ayah({ verse, marked, as: Tag = "p", id }: { verse: Verse; marked?: ReadonlySet<number>; as?: "p" | "div"; id?: string }) {
-  const word = (w: Verse["words"][number]) => (marked?.has(w.p) ? <mark>{w.t}</mark> : w.t);
-  const last = verse.words[verse.words.length - 1];
+export function Ayah({
+  verse,
+  kinds,
+  positions,
+  as: Tag = "p",
+  className = "ayah",
+  end = true,
+}: {
+  verse: Verse;
+  kinds?: Record<number, Kind>;
+  /** Render only these word positions (a clause row). The end marker shows if the last word is included. */
+  positions?: number[];
+  as?: "p" | "div" | "span";
+  className?: string;
+  /** Show the āyah-end marker when the last word is included. */
+  end?: boolean;
+}) {
+  const only = positions ? new Set(positions) : null;
+  const ws = only ? verse.words.filter((w) => only.has(w.p)) : verse.words;
+  const showEnd = end && !!verse.end && (!only || only.has(verse.words[verse.words.length - 1]?.p ?? -1));
+  const word = (w: Verse["words"][number]) => {
+    const k = kinds?.[w.p];
+    return k && k !== "same" ? (
+      <mark className={`d-${k}`} data-kind={k} data-p={w.p}>
+        {w.t}
+      </mark>
+    ) : (
+      w.t
+    );
+  };
+  const last = ws[ws.length - 1];
   return (
-    <Tag className="ayah" lang="ar" dir="rtl" translate="no" id={id}>
-      {verse.words.slice(0, -1).map((w) => (
-        <Fragment key={w.p}>
-          {word(w)}{" "}
-        </Fragment>
+    <Tag className={className} lang="ar" dir="rtl" translate="no">
+      {ws.slice(0, -1).map((w) => (
+        <Fragment key={w.p}>{word(w)} </Fragment>
       ))}
       {last ? (
         <span className="ayah-tail">
           {word(last)}
-          {verse.end ? (
+          {showEnd ? (
             <>
               {" "}
               <span className="end">{verse.end}</span>

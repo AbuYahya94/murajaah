@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Ayah } from "./Ayah";
 import { PlayButton } from "./PlayButton";
 import { ReviewToggle } from "./ReviewToggle";
+import type { Kind } from "@/lib/compare/exact";
 import type { Chapter, Verse } from "@/lib/types";
 
 export const RECITER = "Mishari Rashid al-‘Afasy";
@@ -12,7 +13,7 @@ export function VerseCard({
   chapter,
   translation,
   audio,
-  marked,
+  kinds,
   partner,
   headingLevel = 2,
 }: {
@@ -20,7 +21,7 @@ export function VerseCard({
   chapter: Chapter;
   translation: string | undefined;
   audio: string | undefined;
-  marked?: ReadonlySet<number>;
+  kinds?: Record<number, Kind>;
   partner?: string;
   headingLevel?: 2 | 3;
 }) {
@@ -42,7 +43,7 @@ export function VerseCard({
         <PlayButton verseKey={verse.key} src={audio} reciter={RECITER} />
         <ReviewToggle verseKey={verse.key} partner={partner} />
       </div>
-      <Ayah verse={verse} marked={marked} as="div" />
+      <Ayah verse={verse} kinds={kinds} as="div" />
       {translation ? (
         <div className="translation-block">
           <p className="translation" lang="en" translate="no">

@@ -4,12 +4,15 @@ import { servedChapters } from "@/lib/data";
 // Rebuilt at most daily; QF terms cap content caching at 7 days. (Must be a literal for Next.)
 export const revalidate = 86400;
 
-/** Pairs the word comparison finds within Al-Baqarah (see docs/REPORT.md). */
+/**
+ * Pairs the app's own comparison finds within Al-Baqarah. Notes were checked
+ * against compareExact on live API data (18 Oct 2026); see docs/REPORT.md.
+ */
 const EXAMPLES: Array<[string, string, string]> = [
-  ["2:48", "2:123", "15 words in common, in order"],
-  ["2:51", "2:92", "8 words in common, in order"],
-  ["2:168", "2:208", "10 words in common, in order"],
-  ["2:47", "2:122", "identical wording"],
+  ["2:48", "2:123", "Two words in swapped order, one phrase different"],
+  ["2:51", "2:92", "Two phrases different, one vowel mark differs"],
+  ["2:168", "2:208", "Two phrases different, one vowel mark differs"],
+  ["2:47", "2:122", "Identical text, in two places"],
 ];
 
 export default async function Home() {
@@ -82,7 +85,7 @@ export default async function Home() {
             ))}
           </ul>
           <p className="muted" style={{ marginTop: "0.75rem", fontSize: "0.9rem" }}>
-            Found by this app&apos;s own word comparison across Al-Baqarah; the counts are textual and shown on each page.
+            Found by this app&apos;s own word comparison across Al-Baqarah. The comparison is textual; each page shows exactly what differs.
           </p>
         </section>
 

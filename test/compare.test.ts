@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { align, runs } from "@/lib/compare/diff";
-import { compareVerses, suggestSimilar } from "@/lib/compare/compare";
-import { cp, verse, BEH, FATHA, KASRA, LAM, MEEM, NOON, SHADDA, TEH, DAL, KAF } from "./helpers";
+import { suggestSimilar } from "@/lib/compare/compare";
+import { cp, verse } from "./helpers";
 
 describe("align (LCS)", () => {
   it("finds the words only in each side", () => {
@@ -18,33 +18,6 @@ describe("align (LCS)", () => {
   it("groups contiguous runs", () => {
     expect(runs([1, 2, 5, 7, 8])).toEqual([[1, 2], [5], [7, 8]]);
     expect(runs([])).toEqual([]);
-  });
-});
-
-describe("compareVerses", () => {
-  // Same letters, different vowelling: must count as the same word.
-  const w1 = cp(BEH, FATHA, LAM);
-  const w1plain = cp(BEH, LAM);
-  const w2 = cp(MEEM, KASRA, NOON);
-  const w3 = cp(KAF, TEH, SHADDA);
-  const w4 = cp(DAL, LAM);
-
-  it("matches on normalized text but reports the API's word positions", () => {
-    const a = verse("2:10", [w1, w2, w3]);
-    const b = verse("2:20", [w1plain, w4, w3]);
-    const c = compareVerses(a, b);
-    expect(c.shared).toBe(2);
-    expect(c.onlyA).toEqual([2]);
-    expect(c.onlyB).toEqual([2]);
-    expect(c.overlap).toBeCloseTo(4 / 6);
-  });
-
-  it("reports no differences for identical wording", () => {
-    const a = verse("2:1", [w1, w2]);
-    const c = compareVerses(a, verse("2:2", [w1, w2]));
-    expect(c.onlyA).toEqual([]);
-    expect(c.onlyB).toEqual([]);
-    expect(c.overlap).toBe(1);
   });
 });
 

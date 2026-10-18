@@ -1,43 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Ayah } from "@/components/Ayah";
+import { DiffSummary, Legend } from "@/components/DiffSummary";
 import { Icon } from "@/components/Icon";
 import { TranslationToggle } from "@/components/TranslationToggle";
 import { VerseCard } from "@/components/VerseCard";
-import { compareVerses } from "@/lib/compare/compare";
+import { compareExact } from "@/lib/compare/exact";
 import { resolveKey } from "@/lib/data";
 import { verseBundle } from "@/lib/verses";
-import type { Verse } from "@/lib/types";
 
 export const revalidate = 86400;
 
 type Params = { a: string; b: string };
 
 export async function generateStaticParams(): Promise<Params[]> {
-  return []; // rendered on first request, then cached (ISR)
+  return []; // rendered on first request, then cached
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { a, b } = await params;
   return { title: `Compare ${decodeURIComponent(a)} and ${decodeURIComponent(b)}` };
-}
-
-function words(n: number) {
-  return `${n} ${n === 1 ? "word" : "words"}`;
-}
-
-function Groups({ verse, groups }: { verse: Verse; groups: number[][] }) {
-  if (groups.length === 0) return <span className="muted">None</span>;
-  const byPos = new Map(verse.words.map((w) => [w.p, w.t]));
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.25rem 1.25rem", justifyContent: "flex-end" }}>
-      {groups.map((g) => (
-        <span key={g[0]} lang="ar" dir="rtl" translate="no">
-          {g.map((p) => byPos.get(p)).join(" ")}
-        </span>
-      ))}
-    </div>
-  );
 }
 
 export default async function ComparePage({ params }: { params: Promise<Params> }) {
@@ -48,85 +31,86 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
 
   const [A, B] = await Promise.all([verseBundle(ka.chapter, ka.verse), verseBundle(kb.chapter, kb.verse)]);
   if (!A || !B) notFound();
-  const cmp = compareVerses(A.verse, B.verse);
-  const identical = cmp.onlyA.length === 0 && cmp.onlyB.length === 0;
+  const cmp = compareExact(A.verse, B.verse);
+  const kinds = new Set([...Object.values(cmp.marksA), ...Object.values(cmp.marksB)]);
 
   return (
     <div className="wrap">
-      <header style={{ margin: "2rem 0 0.5rem", display: "grid", gap: "0.5rem" }}>
+      <header className="page-head">
         <p className="eyebrow">Word-level comparison</p>
-        <h1 style={{ fontSize: "1.6rem" }}>
-          {ka.key} and {kb.key}
+        <h1>
+          {ka.key} <span className="muted">and</span> {kb.key}
         </h1>
       </header>
 
-      <section className="summary" aria-label="Summary">
-        <p>
-          {identical ? (
-            <>These two āyāt have identical wording.</>
-          ) : (
-            <>
-              {words(cmp.shared)} appear in both, in the same order. {words(cmp.onlyA.length)} appear only in {ka.key}; {words(cmp.onlyB.length)} only in {kb.key}.
-            </>
-          )}
-        </p>
-        <div className="chips" style={{ alignItems: "center" }}>
-          {!identical && (
-            <span className="legend">
-              <span className="swatch" aria-hidden="true" /> Marked words differ from the other āyah
-            </span>
-          )}
-          <span className="spacer" style={{ flex: 1 }} />
-          <TranslationToggle />
-          <Link className="btn" prefetch={false} href={`/compare/${kb.key}/${ka.key}`}>
-            <Icon name="compare" /> Swap
-          </Link>
-          <Link className="btn" prefetch={false} href={`/compare/${ka.key}`}>
-            Compare {ka.key} with another
-          </Link>
-        </div>
+      <section aria-label="Differences">
+        <DiffSummary cmp={cmp} a={A.verse} b={B.verse} />
       </section>
 
-      <div className="compare-grid">
-        <VerseCard verse={A.verse} chapter={ka.chapter} translation={A.translation} audio={A.audio} marked={new Set(cmp.onlyA)} partner={kb.key} />
-        <VerseCard verse={B.verse} chapter={kb.chapter} translation={B.translation} audio={B.audio} marked={new Set(cmp.onlyB)} partner={ka.key} />
-      </div>
-
-      {!identical && (
-        <section className="section" aria-labelledby="diff-h">
-          <h2 id="diff-h" className="eyebrow">
-            The differing words
+      <section className="section clauses-section" aria-labelledby="clauses-h">
+        <div className="section-bar">
+          <h2 id="clauses-h" className="eyebrow">
+            Side by side
           </h2>
-          <table className="diff-table">
-            <thead>
-              <tr>
-                <th scope="col">Āyah</th>
-                <th scope="col" style={{ textAlign: "right" }}>
-                  Words not in the other āyah
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">{ka.key}</th>
-                <td className="ar-cell">
-                  <Groups verse={A.verse} groups={cmp.groupsA} />
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">{kb.key}</th>
-                <td className="ar-cell">
-                  <Groups verse={B.verse} groups={cmp.groupsB} />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p className="attribution" style={{ marginTop: "0.75rem" }}>
-            Words are matched after removing vowel marks and Qur&apos;anic annotation signs, then aligned in order. This is a textual comparison only; the āyāt above are shown
-            exactly as the API returns them.
-          </p>
-        </section>
-      )}
+          <Legend kinds={kinds} />
+        </div>
+        <div className="clauses" role="table" aria-label={`${ka.key} and ${kb.key}, clause by clause`}>
+          <div className="clause-head" role="row">
+            <span role="columnheader">
+              {ka.key} <span className="muted">{ka.chapter.name}</span>
+            </span>
+            <span role="columnheader">
+              {kb.key} <span className="muted">{kb.chapter.name}</span>
+            </span>
+          </div>
+          {cmp.rows.map((row, i) =>
+            row.kind === "same" ? (
+              <div key={i} className="clause clause-same" role="row">
+                <div role="cell" className="clause-both">
+                  <span className="clause-label">In both</span>
+                  <Ayah verse={A.verse} positions={row.a} as="div" className="ayah clause-text" end={false} />
+                </div>
+              </div>
+            ) : (
+              <div key={i} className="clause clause-diff" role="row">
+                <div role="cell">
+                  <span className="clause-label">{ka.key}</span>
+                  <Ayah verse={A.verse} kinds={cmp.marksA} positions={row.a} as="div" className="ayah clause-text" end={false} />
+                </div>
+                <div role="cell">
+                  <span className="clause-label">{kb.key}</span>
+                  <Ayah verse={B.verse} kinds={cmp.marksB} positions={row.b} as="div" className="ayah clause-text" end={false} />
+                </div>
+              </div>
+            ),
+          )}
+        </div>
+        <p className="attribution note">
+          A textual comparison. Words are lined up by their letters, then compared exactly, vowels included; only pause marks and page ornaments are ignored. The āyāt are
+          shown exactly as the API returns them.
+        </p>
+      </section>
+
+      <section className="section" aria-labelledby="full-h">
+        <div className="section-bar">
+          <h2 id="full-h" className="eyebrow">
+            Full āyāt
+          </h2>
+          <div className="chips">
+            <TranslationToggle />
+            <Link className="btn btn-quiet" prefetch={false} href={`/compare/${kb.key}/${ka.key}`}>
+              <Icon name="compare" /> Swap sides
+            </Link>
+            <Link className="btn btn-quiet" prefetch={false} href={`/compare/${ka.key}`}>
+              Compare {ka.key} with another
+            </Link>
+          </div>
+        </div>
+        <div className="compare-grid">
+          <VerseCard verse={A.verse} chapter={ka.chapter} translation={A.translation} audio={A.audio} kinds={cmp.marksA} partner={kb.key} />
+          <VerseCard verse={B.verse} chapter={kb.chapter} translation={B.translation} audio={B.audio} kinds={cmp.marksB} partner={ka.key} />
+        </div>
+      </section>
     </div>
   );
 }

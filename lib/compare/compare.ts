@@ -1,42 +1,9 @@
 import { normalizeWord } from "../quran/normalize.ts";
-import { align, runs } from "./diff.ts";
+import { align } from "./diff.ts";
 import type { Verse } from "../types.ts";
 
-export interface Comparison {
-  /** Word positions (API numbering) in A that have no counterpart in B. */
-  onlyA: number[];
-  /** Word positions in B that have no counterpart in A. */
-  onlyB: number[];
-  /** Words matched in order (longest common subsequence). */
-  shared: number;
-  /** Shared words as a share of all words, 0..1 (Dice coefficient). */
-  overlap: number;
-  /** Contiguous groups of differing words, for screen-reader summaries. */
-  groupsA: number[][];
-  groupsB: number[][];
-}
-
-/**
- * Textual comparison of two āyāt at the word level. Words are matched on a
- * comparison key (marks stripped, letter variants folded), but positions refer
- * to the API's words, so the UI highlights the verbatim text.
- */
-export function compareVerses(a: Verse, b: Verse): Comparison {
-  const ta = a.words.map((w) => normalizeWord(w.t));
-  const tb = b.words.map((w) => normalizeWord(w.t));
-  const { lcs, onlyA, onlyB } = align(ta, tb);
-  const pa = onlyA.map((i) => a.words[i]!.p);
-  const pb = onlyB.map((i) => b.words[i]!.p);
-  const total = ta.length + tb.length;
-  return {
-    onlyA: pa,
-    onlyB: pb,
-    shared: lcs,
-    overlap: total === 0 ? 0 : (2 * lcs) / total,
-    groupsA: runs(pa),
-    groupsB: runs(pb),
-  };
-}
+// Suggestions use the lossy DISCOVERY key on purpose: they only propose
+// candidates. What actually differs is decided by compareExact (./exact.ts).
 
 export interface Suggestion {
   key: string;

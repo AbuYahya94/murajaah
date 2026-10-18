@@ -88,9 +88,24 @@ try {
   await harvest();
   await page.click('a[href="/compare/2:48/2:123"]');
   await page.waitForSelector(".compare-card mark", { timeout: 30000 });
-  const marks = await page.$$eval(".compare-card mark", (m) => m.length);
-  const summary = await page.$eval(".summary p", (p) => p.textContent);
-  check("comparison marks differing words in both āyāt", marks > 0 && /appear only in 2:48/.test(summary), `${marks} marked; "${summary.trim()}"`);
+  // Exact positions on real API data: the swapped nouns and the changed verb phrase.
+  const marked = await page.$$eval(".compare-card", (cards) =>
+    cards.map((c) => [...c.querySelectorAll("mark[data-kind]")].map((m) => `${m.dataset.kind}:${m.dataset.p}`).join(" ")),
+  );
+  check(
+    "2:48/2:123 marks the swap and the substitution at exact positions",
+    marked[0] === "moved:12 changed:14 changed:15 moved:16" && marked[1] === "moved:12 changed:14 moved:15",
+    marked.join(" | "),
+  );
+  const headline = await page.$eval(".diff-list", (l) => [...l.querySelectorAll(".tag")].map((t) => t.textContent).join(","));
+  check("summary names an order swap and a word change", headline === "Order swapped,Different words", headline);
+  // Swap sides must mirror, not re-decide, the marks.
+  await page.goto(APP + "/compare/2:123/2:48", { waitUntil: "load" });
+  const swapped = await page.$$eval(".compare-card", (cards) =>
+    cards.map((c) => [...c.querySelectorAll("mark[data-kind]")].map((m) => `${m.dataset.kind}:${m.dataset.p}`).join(" ")),
+  );
+  check("swapping sides mirrors the marks exactly", swapped[0] === marked[1] && swapped[1] === marked[0], swapped.join(" | "));
+  await page.goto(APP + "/compare/2:48/2:123", { waitUntil: "load" });
   await harvest();
 
   // 3. Review list: add with keyboard, reload, persists
