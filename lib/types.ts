@@ -8,6 +8,8 @@ export interface Chapter {
   meaning: string;
   verses: number;
   place: "Makkah" | "Madinah";
+  /** Whether the muṣḥaf opens this surah with the basmala (API: bismillah_pre). */
+  bismillahPre: boolean;
 }
 
 export interface Word {

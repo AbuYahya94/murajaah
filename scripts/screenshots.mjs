@@ -23,6 +23,7 @@ const pages = [
   ["home", "/"],
   ["surah-1", "/surah/1"],
   ["surah-2", "/surah/2"],
+  ["surah-2-compact", "/surah/2"],
   ["compare-2-48-2-123", "/compare/2:48/2:123"],
   ["pick-2-48", "/compare/2:48"],
   ["review", "/review"],
@@ -49,6 +50,13 @@ for (const [name, path] of pages.filter(([n]) => !only || only.includes(n))) {
       const page = await browser.newPage();
       await page.setViewport(viewport);
       await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
+      if (name.endsWith("-compact")) {
+        await page.evaluateOnNewDocument(() => {
+          try {
+            localStorage.setItem("murajaah:prefs:v1", JSON.stringify({ translation: true, density: "compact" }));
+          } catch {}
+        });
+      }
       if (name === "review") {
         // Synthetic local state: a few saved keys, so the list is not empty.
         await page.evaluateOnNewDocument(() => {

@@ -32,6 +32,7 @@ export async function getChapters(client = qf()): Promise<Chapter[]> {
     meaning: c.translated_name.name,
     verses: c.verses_count,
     place: c.revelation_place === "madinah" ? "Madinah" : "Makkah",
+    bismillahPre: c.bismillah_pre,
   }));
 }
 

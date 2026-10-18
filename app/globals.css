@@ -16,6 +16,7 @@
   --surface: #f5f5f6;
   --surface-2: #eceef1;
   --text: #0b1f3a;
+  --text-2: #3a4757;
   --muted: #566070;
   --faint: #687181;
   --border: #e2e5e9;
@@ -48,6 +49,7 @@
     --surface: #2a2d32;
     --surface-2: #33373d;
     --text: #f2f3f5;
+    --text-2: #d3d7de;
     --muted: #b3b9c3;
     --faint: #9ca3ae;
     --border: #3a3f46;
@@ -71,6 +73,7 @@
   --surface: #2a2d32;
   --surface-2: #33373d;
   --text: #f2f3f5;
+  --text-2: #d3d7de;
   --muted: #b3b9c3;
   --faint: #9ca3ae;
   --border: #3a3f46;
@@ -379,9 +382,10 @@ svg.icon {
 }
 
 .translation {
-  font-size: 1.05rem;
-  line-height: 1.65;
-  color: var(--text);
+  font-size: 0.975rem;
+  line-height: 1.6;
+  color: var(--text-2);
+  max-width: 44rem;
 }
 .attribution {
   font-size: 0.8rem;
@@ -434,7 +438,7 @@ html[data-translation="off"] .translation-block {
   padding: 0;
 }
 .verse {
-  padding: 1.25rem 0 1.5rem;
+  padding: 1rem 0 1.25rem;
   border-bottom: 1px solid var(--border);
   scroll-margin-top: 5rem;
 }
@@ -445,7 +449,7 @@ html[data-translation="off"] .translation-block {
   margin-bottom: 0.5rem;
 }
 .verse-key {
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   text-decoration: none;
@@ -949,4 +953,123 @@ a.verse-key:hover {
   font-size: 0.85rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* Reader */
+.toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.segmented button {
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  min-height: 2rem;
+}
+.segmented button[aria-checked="true"] {
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+}
+.goto {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.goto input {
+  width: 5.5rem;
+  min-height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 0.9rem;
+  background: var(--bg);
+  color: var(--text);
+}
+.basmala {
+  font-family: var(--font-quran);
+  font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.1rem);
+  line-height: 2.2;
+  text-align: center;
+  margin: 1.5rem 0 0.5rem;
+  color: var(--text);
+}
+.similar-chip {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--mov-line);
+  text-decoration: none;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1.5px dashed var(--mov-line);
+  background: var(--mov-bg);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.similar-chip:hover {
+  border-style: solid;
+}
+.menu {
+  position: relative;
+}
+.menu > summary {
+  list-style: none;
+}
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+.menu-items {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 4;
+  min-width: 15rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+  padding: 0.35rem;
+}
+.menu-items a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.menu-items a:hover {
+  background: var(--surface);
+}
+html[data-density="compact"] .verse {
+  padding: 0.75rem 0 0.9rem;
+}
+html[data-density="compact"] .verse .ayah {
+  font-size: clamp(1.5rem, 1.25rem + 1vw, 1.95rem);
+  line-height: 2;
+  margin-bottom: 0.25rem;
+}
+html[data-density="compact"] .translation {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+html[data-density="compact"] .verse-bar {
+  margin-bottom: 0.15rem;
 }

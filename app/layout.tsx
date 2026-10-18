@@ -21,12 +21,12 @@ export const viewport: Viewport = {
   ],
 };
 
-/** Applies the saved translation preference before first paint (no layout shift). */
-const prefsScript = `try{var p=JSON.parse(localStorage.getItem("murajaah:prefs:v1")||"{}");document.documentElement.dataset.translation=p.translation===false?"off":"on"}catch(e){}`;
+/** Applies the saved reading preferences before first paint (no layout shift). */
+const prefsScript = `try{var p=JSON.parse(localStorage.getItem("murajaah:prefs:v1")||"{}"),d=document.documentElement.dataset;d.translation=p.translation===false?"off":"on";d.density=p.density==="compact"?"compact":"comfortable"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={figtree.variable} data-translation="on" suppressHydrationWarning>
+    <html lang="en" className={figtree.variable} data-translation="on" data-density="comfortable" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: prefsScript }} />
         <link rel="preconnect" href="https://verses.quran.foundation" crossOrigin="anonymous" />

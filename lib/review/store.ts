@@ -12,10 +12,12 @@ import { parse, type ReviewItem } from "./queue";
 const QUEUE_KEY = "murajaah:review:v1";
 const PREFS_KEY = "murajaah:prefs:v1";
 
+export type Density = "comfortable" | "compact";
 export interface Prefs {
   translation: boolean;
+  density: Density;
 }
-const DEFAULT_PREFS: Prefs = { translation: true };
+const DEFAULT_PREFS: Prefs = { translation: true, density: "comfortable" };
 
 /** Session fallback when localStorage refuses a write, so the page keeps working. */
 const memory = new Map<string, string>();
@@ -72,7 +74,10 @@ function getPrefs(): Prefs {
     let value = DEFAULT_PREFS;
     try {
       const p = raw ? (JSON.parse(raw) as Partial<Prefs>) : {};
-      value = { translation: typeof p.translation === "boolean" ? p.translation : DEFAULT_PREFS.translation };
+      value = {
+        translation: typeof p.translation === "boolean" ? p.translation : DEFAULT_PREFS.translation,
+        density: p.density === "compact" ? "compact" : "comfortable",
+      };
     } catch {
       /* keep defaults */
     }

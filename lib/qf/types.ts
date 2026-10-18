@@ -3,6 +3,7 @@
 export interface RawChapter {
   id: number;
   revelation_place: string;
+  bismillah_pre: boolean;
   name_simple: string;
   name_complex: string;
   name_arabic: string;

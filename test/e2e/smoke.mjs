@@ -80,8 +80,11 @@ try {
   check("reader renders 50 āyāt of Al-Baqarah in UthmanicHafs", verses === 50 && font, `${verses} āyāt, font ${font}`);
   await harvest();
 
-  // 2. Comparison: from 2:48 via the suggestion (computed from the surah)
-  await page.click('a[href="/compare/2:48"]');
+  // 2. Reader marks look-alikes, then comparison via the menu and the suggestion
+  const chip = await page.$eval('li#v48 .similar-chip', (a) => a.getAttribute("href")).catch(() => null);
+  check("reader shows a quiet 'Similar' chip on 2:48 pointing to 2:123", chip === "/compare/2:48/2:123", String(chip));
+  await page.click("li#v48 details.menu summary");
+  await page.click('li#v48 a[href="/compare/2:48"]');
   await page.waitForSelector("#pick-h", { timeout: 30000 });
   const suggestions = await page.$$eval("a[href^='/compare/2:48/']", (as) => as.map((a) => a.getAttribute("href")));
   check("suggestions for 2:48 include 2:123", suggestions.includes("/compare/2:48/2:123"), suggestions.join(" "));

@@ -6,9 +6,11 @@ import { Icon } from "@/components/Icon";
 import { PlayButton } from "@/components/PlayButton";
 import { RECITER } from "@/components/VerseCard";
 import { ReviewToggle } from "@/components/ReviewToggle";
+import { DensityControl } from "@/components/ReadingPrefs";
 import { TranslationToggle } from "@/components/TranslationToggle";
+import { suggestSimilar } from "@/lib/compare/compare";
 import { chapterOr404, servedChapters } from "@/lib/data";
-import { getAudioBlock, getChapterTranslation, getVerseBlock } from "@/lib/cached";
+import { getAudioBlock, getChapterTranslation, getVerse, getVerseBlock, getVerses } from "@/lib/cached";
 import { VERSE_BLOCK } from "@/lib/qf/content";
 
 export const revalidate = 86400;
@@ -46,12 +48,17 @@ export default async function SurahPage({ params }: { params: Promise<Params> })
   const pages = Math.ceil(chapter.verses / VERSE_BLOCK);
   if (p < 1 || p > pages) notFound();
 
-  // Three upstream calls at most, all cached for a day and shared with other routes.
-  const [verses, translation, audio] = await Promise.all([
+  // All cached and shared with other routes: the surah's verse blocks, its translation, one audio block.
+  const [verses, translation, audio, whole, opening] = await Promise.all([
     getVerseBlock(chapter.id, p),
     getChapterTranslation(chapter.id),
     getAudioBlock(chapter.id, p).catch(() => ({}) as Record<string, string>),
+    getVerses(chapter.id, 1, chapter.verses),
+    // The basmala before a surah is shown from the API's own text of 1:1, never typed.
+    p === 1 && chapter.bismillahPre ? getVerse(1, 1) : Promise.resolve(null),
   ]);
+  // Look-alikes within the surah, computed now from data already held.
+  const similar = new Map(verses.map((v) => [v.key, suggestSimilar(v, whole, { limit: 1 })[0]]));
   const from = verses[0]?.n ?? 1;
   const to = verses[verses.length - 1]?.n ?? from;
   const href = (n: number) => (n === 1 ? `/surah/${chapter.id}` : `/surah/${chapter.id}/${n}`);
@@ -73,34 +80,67 @@ export default async function SurahPage({ params }: { params: Promise<Params> })
       </header>
 
       <div className="toolbar">
-        <TranslationToggle />
-        <p className="attribution translation-block">{translation.name || "Saheeh International"}</p>
+        <div className="toolbar-group">
+          <TranslationToggle />
+          <DensityControl />
+        </div>
+        <form className="goto" action="/surah/go" method="get">
+          <input type="hidden" name="chapter" value={chapter.id} />
+          <label>
+            <span className="sr-only">Go to āyah number, 1 to {chapter.verses}</span>
+            <input name="verse" type="number" inputMode="numeric" min={1} max={chapter.verses} placeholder="Āyah" required />
+          </label>
+          <button className="btn btn-quiet" type="submit">
+            Go
+          </button>
+        </form>
       </div>
 
+      {opening ? (
+        <p className="basmala" lang="ar" dir="rtl" translate="no">
+          {opening.words.map((w) => w.t).join(" ")}
+        </p>
+      ) : null}
+
       <ol className="verses" aria-label={`${chapter.name}, āyāt ${from} to ${to}`}>
-        {verses.map((v) => (
-          <li key={v.key} className="verse" id={`v${v.n}`}>
-            <div className="verse-bar">
-              <a className="verse-key" href={`#v${v.n}`} aria-label={`Āyah ${v.key}`}>
-                {v.key}
-              </a>
-              <PlayButton verseKey={v.key} src={audio[v.key]} reciter={RECITER} />
-              <ReviewToggle verseKey={v.key} />
-              <span className="spacer" />
-              <Link className="btn" prefetch={false} href={`/compare/${v.key}`} aria-label={`Compare ${v.key} with another āyah`}>
-                <Icon name="compare" />
-                Compare
-              </Link>
-            </div>
-            <Ayah verse={v} />
-            <div className="translation-block">
-              <p className="translation" lang="en" translate="no">
-                {translation.texts[v.n - 1]}
-              </p>
-            </div>
-          </li>
-        ))}
+        {verses.map((v) => {
+          const s = similar.get(v.key);
+          return (
+            <li key={v.key} className="verse" id={`v${v.n}`}>
+              <div className="verse-bar">
+                <a className="verse-key" href={`#v${v.n}`} aria-label={`Āyah ${v.key}`}>
+                  {v.key}
+                </a>
+                <PlayButton verseKey={v.key} src={audio[v.key]} reciter={RECITER} />
+                <ReviewToggle verseKey={v.key} />
+                <span className="spacer" />
+                {s ? (
+                  <Link className="similar-chip" prefetch={false} href={`/compare/${v.key}/${s.key}`} aria-label={`Similar wording: compare ${v.key} with ${s.key}`}>
+                    Similar: {s.key}
+                  </Link>
+                ) : null}
+                <details className="menu">
+                  <summary className="icon-btn" aria-label={`More for ${v.key}`} title="More">
+                    <Icon name="more" />
+                  </summary>
+                  <div className="menu-items">
+                    <Link prefetch={false} href={`/compare/${v.key}`}>
+                      <Icon name="compare" /> Compare with another āyah…
+                    </Link>
+                  </div>
+                </details>
+              </div>
+              <Ayah verse={v} />
+              <div className="translation-block">
+                <p className="translation" lang="en" translate="no">
+                  {translation.texts[v.n - 1]}
+                </p>
+              </div>
+            </li>
+          );
+        })}
       </ol>
+      <p className="attribution">Translation: {translation.name || "Saheeh International"}. Recitation: {RECITER}; audio loads only when you press play.</p>
 
       <nav className="pager" aria-label="Āyāt pages">
         {p > 1 ? (
@@ -123,7 +163,6 @@ export default async function SurahPage({ params }: { params: Promise<Params> })
           <span />
         )}
       </nav>
-      <p className="attribution">Recitation: {RECITER}. Audio loads only when you press play.</p>
     </div>
   );
 }
