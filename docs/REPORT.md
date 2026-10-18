@@ -8,7 +8,7 @@ I am a ḥāfiẓ. Anyone who revises the Qur'an from memory knows a particular 
 
 Al-Baqarah 2:48 and 2:123 are a familiar pair, and they show why "they are similar" is not enough to help. They open and close the same way. In between, two nouns trade places (*shafāʿah … ʿadl* against *ʿadl … shafāʿah*), and the verb phrase around them changes. A revision tool has to show exactly that, word for word.
 
-Murājaʿah ("revision") does three things:
+Murājaʿah ("revision") does four things:
 
 1. **Read.** Al-Fātiḥah and Al-Baqarah, verbatim from the Content API.
    - The basmala heads each surah, using the API's own text.
@@ -18,10 +18,20 @@ Murājaʿah ("revision") does three things:
    - Differences are labelled: order swapped, different words, only in one āyah, or same letters with different vowels.
    - Corresponding clauses are shown side by side.
    - The comparison is textual only. It makes no claims about meaning.
-3. **Rehearse.** A private review list of āyāt and of confusion *pairs* saved from comparisons.
+3. **Understand and reflect.** Under each comparison:
+   - the tafsir of both āyāt, verbatim and attributed, with the differing words found in it by exact text match;
+   - links to each āyah's QuranReflect reflections on Quran.com;
+   - a private note on the pair (for example, the cue a ḥāfiẓ uses to keep them apart). The note comes back in Review once the pair has been recited and revealed.
+4. **Rehearse.** A private review list of āyāt and of confusion *pairs* saved from comparisons.
    - Text starts concealed.
    - You recite, then reveal word by word or all at once.
    - Recitation can repeat 1×, 3× or 5×.
+
+## Why reflection
+
+Quran Foundation describes its users' journey as reading and memorizing, then understanding, reflecting and acting. Many tools already help with memorizing; fewer connect a memorized āyah to its meaning. Telling look-alike āyāt apart is a natural bridge. When two āyāt differ in one phrase, a ḥāfiẓ wants to know what each one says and why the wording might differ, and then writes down the cue that keeps them apart.
+
+So the comparison leads to the tafsir of both āyāt, then to QuranReflect, then to a note in the person's own words, and the note returns at the next revision. The cycle is memorize, understand, reflect, recall. Everything shown is sourced and verbatim: no AI, no generated or paraphrased commentary, and the "find in tafsir" marks are a text search, never an interpretation.
 
 The demo is scoped to surahs 1–2, because that is QF's pre-live dataset. The app behaves the same with or without credentials (see `docs/API-NOTES.md`).
 
@@ -94,7 +104,7 @@ Cache keys name a schema version, the API environment and base URL, the resource
 
 **Throttling.** If QF answers 429 or sends `Retry-After`, one cooldown shared by every content and token call starts. Until it ends, calls fail at once without contacting QF, and that includes background refreshes. Waits of up to 10 s are taken inside the request; longer ones fail at once and report the wait.
 
-**Request bound.** For surahs 1–2 the content set is 17 resources: chapters, 7 verse blocks, 7 audio blocks and 2 translations. Under steady traffic, each server process fetches each resource once when first needed, then at most once per day. Failures can add retries, which back off and are coalesced, and a restart starts empty. I don't claim more than that.
+**Request bound.** For surahs 1–2 the reading content set is 17 resources: chapters, 7 verse blocks, 7 audio blocks and 2 translations. Tafsir adds the tafsir list plus one passage per (tafsir, āyah) actually viewed. Under steady traffic, each server process fetches each resource once when first needed, then at most once per day. Failures can add retries, which back off and are coalesced, and a restart starts empty. I don't claim more than that.
 
 ## Sustainability: measured
 
@@ -102,26 +112,26 @@ Measured with `pnpm measure` (results in `docs/measurements.json`) and Lighthous
 
 | | Upstream API requests | Upstream JSON | Browser downloads |
 |---|---|---|---|
-| New server process, new browser | **14** | 2.24 MB | 391 KB |
-| Same browser, second session | **0** | 0 | 110 KB |
-| New browser, warm server | **0** | 0 | 391 KB |
-| Baseline: the same screens as a naive client-only app (default fields, no shared cache) | 17 per session, every session | 2.58 MB (287 KB gzip) | plus its own JS (not measured) |
+| New server process, new browser | **17** (3 of them for tafsir) | 2.25 MB | 437 KB |
+| Same browser, second session | **0** | 0 | 153 KB |
+| New browser, warm server | **0** | 0 | 437 KB |
+| Baseline: the same screens as a naive client-only app (default fields, no shared cache, no tafsir) | 17 per session, every session | 2.58 MB (287 KB gzip) | plus its own JS (not measured) |
 
-- **Where the upstream bytes go.** Most of the 2.24 MB is Al-Baqarah's word data (about 2.2 MB, six blocks). It is fetched once, the first time the surah is shown, because the "Similar" chips scan the whole surah. That first Al-Baqarah page took 1.96 s server-side.
-- **What a new visitor downloads.** 391 KB in total:
-  - 154 KB of JS (gzip);
+- **Where the upstream bytes go.** Most of the 2.24 MB is Al-Baqarah's word data (about 2.2 MB, six blocks). It is fetched once, the first time the surah is shown, because the "Similar" chips scan the whole surah. That first Al-Baqarah page took 1.7 s server-side.
+- **What a new visitor downloads.** 437 KB in total:
+  - 158 KB of JS (gzip);
   - 88.5 KB for the Qur'an font, from QF's CDN;
   - 31 KB for the UI font;
-  - 111 KB of HTML for the 7 pages;
-  - 5 KB of CSS and 5 KB of JSON.
+  - 148 KB of HTML for the 7 pages (the comparison page now carries two tafsir passages);
+  - 6 KB of CSS, 5 KB of JSON and 11 KB of icons and manifest.
 - **Audio.** One per-āyah mp3 per press, tens of KB each (112:1 is 48 KB). Nothing is preloaded or prefetched.
-- **Server response time.** 2–23 ms per page with a warm cache.
-- **Lighthouse** (warm server cache):
+- **Server response time.** 2–22 ms per page with a warm cache. On a cold server the comparison page took 490 ms, including its 4 upstream calls (tafsir list, two passages, one audio block).
+- **Lighthouse** (warm server cache; measured before the tafsir section was added):
   - mobile: Performance 95–98, Accessibility 100, Best Practices 100;
   - desktop: Performance 100 on three pages. Al-Baqarah scored 79 once (LCP 4.0 s, waiting for the Qur'an font from QF's CDN), then 100, 100 and 99 on three re-runs. Accessibility 100 and Best Practices 100 throughout;
   - CLS 0, except 0.009 on mobile Al-Baqarah.
 
-**Honest trade-off.** Rendering per request (needed for the retention guarantee) means a returning visitor re-downloads each page's HTML: 110 KB for the session, against 9.4 KB in my earlier ISR version that answered with 304s. It is the price of never serving content older than allowed.
+**Honest trade-off.** Rendering per request (needed for the retention guarantee) means a returning visitor re-downloads each page's HTML: 153 KB for the session (it was 110 KB before the tafsir section), against 9.4 KB in my earlier ISR version that answered with 304s. It is the price of never serving content older than allowed.
 
 ## What changed after review
 
@@ -167,6 +177,7 @@ Still open, by design or until deployment:
 - **Deploy placeholders.** The privacy policy still holds visible `[placeholders]`: hosting provider and its privacy link, log retention, hosting region, postal address.
 - **Commitments to confirm.** MFA on the accounts, the secret-rotation schedule and adherence to Security Rule 6.9 are commitments Hamza must confirm.
 - **Not reviewed.** The example pairs have not been checked by a second ḥāfiẓ or a teacher.
+- **Reflections link out.** QuranReflect reflections are links, not shown in the app: the feed needs a `post.read` token, and adding OAuth was out of scope. Tafsir availability in pre-live is unverified.
 
 ## Accessibility and Arabic
 
@@ -177,21 +188,23 @@ Still open, by design or until deployment:
 
 ## Testing
 
-- **Unit.** 115 Vitest tests:
+- **Unit.** 126 Vitest tests:
   - the comparison: exact positions on the 2:48/2:123 shape, symmetry, vowel-only, presentational marks, a single move, additions against substitutions, moved with vowels, folded letter differences;
   - the API client: retries, `Retry-After` within and beyond the cap, token-endpoint retries, the shared cooldown, single-flight token, 401 recovery;
   - the content cache: fresh, stale, expired, shared refresh, failed refresh up to the limit, purge on read and on a timer, LRU;
   - the audio controller: superseded and failed lookups, cancel on navigation, resume, late play() rejections;
   - Delete my data (quota-rejected writes, blocked storage) and the comparison summary wording;
   - the privacy policy against QF's checklist;
+  - tafsir parsing (sanitized, verbatim) and find-in-tafsir matching (normalized exact match, dagger-alif spelling, no prefix matching), pair notes and their storage;
   - the review list: pairs and defensive parsing;
   - config and glyph coverage.
-- **End-to-end.** `pnpm e2e`: 33 of 33 checks pass. The production build runs in pre-live mode against a local stand-in gateway, which enforces QF's token and header contract and forwards to the public API for real data. It covers:
+- **End-to-end.** `pnpm e2e`: 38 of 38 checks pass. The production build runs in pre-live mode against a local stand-in gateway, which enforces QF's token and header contract and forwards to the public API for real data. It covers:
   - the token on first request, the basmala, the Similar chip, the exact marks on live data (2:48/2:123, and 2:153/2:257 moved with vowels), and Swap symmetry;
   - keyboard review toggle and persistence;
   - saving a pair and word-by-word reveal;
   - audio with the mini-player, pause on navigation, and on Review the label matching the āyah actually loaded;
-  - Delete my data;
+  - tafsir for both āyāt, a differing word found and jumped to, the pair note persisting and reappearing in Review, the reflection links;
+  - Delete my data, including notes;
   - token refresh, 401 recovery, and a fail-closed outage with retry;
   - content aged past a 12-second limit while the API is down: an open tab, a history entry and the review list all stop showing it;
   - 2:257 never suggested for 2:153;

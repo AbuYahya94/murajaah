@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-18T12:31:57.394Z",
+  "date": "2026-10-18T14:07:10.901Z",
   "upstream": "https://api.quran.com/api/v4",
   "session": [
     "/",
@@ -11,7 +11,7 @@
     "/review"
   ],
   "build": {
-    "seconds": 5.4,
+    "seconds": 5.5,
     "requests": 0,
     "jsonBytes": 0
   },
@@ -20,38 +20,38 @@
     "pages": [
       {
         "path": "/",
-        "ttfbMs": 207,
-        "loadMs": 656,
+        "ttfbMs": 498,
+        "loadMs": 1109,
         "upstreamRequests": 1,
         "upstreamJsonBytes": 30464,
         "browserBytes": {
-          "document": 7229,
+          "document": 11445,
           "font": 31342,
-          "stylesheet": 5426,
-          "script": 145870,
+          "stylesheet": 6172,
+          "script": 148080,
           "external-font": 88544,
-          "other": 838
+          "other": 1565
         }
       },
       {
         "path": "/surah/1",
-        "ttfbMs": 163,
-        "loadMs": 195,
+        "ttfbMs": 339,
+        "loadMs": 370,
         "upstreamRequests": 3,
         "upstreamJsonBytes": 14145,
         "browserBytes": {
           "font": 0,
           "external-font": 0,
           "stylesheet": 0,
-          "script": 1557,
-          "document": 9326,
-          "other": 838
+          "script": 1829,
+          "document": 13576,
+          "other": 1565
         }
       },
       {
         "path": "/surah/2",
-        "ttfbMs": 1958,
-        "loadMs": 2013,
+        "ttfbMs": 1678,
+        "loadMs": 1728,
         "upstreamRequests": 8,
         "upstreamJsonBytes": 2189024,
         "browserBytes": {
@@ -59,14 +59,14 @@
           "external-font": 0,
           "stylesheet": 0,
           "script": 0,
-          "document": 33653,
-          "other": 838
+          "document": 37735,
+          "other": 1565
         }
       },
       {
         "path": "/surah/2/2",
-        "ttfbMs": 72,
-        "loadMs": 118,
+        "ttfbMs": 117,
+        "loadMs": 161,
         "upstreamRequests": 1,
         "upstreamJsonBytes": 2715,
         "browserBytes": {
@@ -74,13 +74,13 @@
           "external-font": 0,
           "stylesheet": 0,
           "script": 0,
-          "document": 39294,
-          "other": 838
+          "document": 43394,
+          "other": 1565
         }
       },
       {
         "path": "/compare/2:48",
-        "ttfbMs": 16,
+        "ttfbMs": 19,
         "loadMs": 41,
         "upstreamRequests": 0,
         "upstreamJsonBytes": 0,
@@ -88,270 +88,24 @@
           "font": 0,
           "external-font": 0,
           "stylesheet": 0,
-          "script": 1259,
-          "document": 7631,
-          "other": 838
+          "script": 1565,
+          "document": 11859,
+          "other": 1565
         }
       },
       {
         "path": "/compare/2:48/2:123",
-        "ttfbMs": 99,
-        "loadMs": 123,
-        "upstreamRequests": 1,
-        "upstreamJsonBytes": 2764,
+        "ttfbMs": 490,
+        "loadMs": 521,
+        "upstreamRequests": 4,
+        "upstreamJsonBytes": 16634,
         "browserBytes": {
           "font": 0,
           "external-font": 0,
           "stylesheet": 0,
-          "script": 1418,
-          "document": 9114,
-          "other": 838
-        }
-      },
-      {
-        "path": "/review",
-        "ttfbMs": 2,
-        "loadMs": 20,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "font": 0,
-          "external-font": 0,
-          "stylesheet": 0,
-          "script": 3465,
-          "document": 4423,
-          "fetch": 4666,
-          "other": 838
-        }
-      }
-    ],
-    "upstreamRequests": 14,
-    "upstreamJsonBytes": 2239112,
-    "browserBytes": {
-      "total": 400083,
-      "document": 110670,
-      "font": 31342,
-      "stylesheet": 5426,
-      "script": 153569,
-      "external-font": 88544,
-      "other": 5866,
-      "fetch": 4666
-    }
-  },
-  "warm": {
-    "label": "second session: warm server cache, warm browser cache",
-    "pages": [
-      {
-        "path": "/",
-        "ttfbMs": 6,
-        "loadMs": 58,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "stylesheet": 0,
-          "font": 0,
-          "external-font": 0,
-          "document": 7175,
-          "script": 0,
-          "other": 838
-        }
-      },
-      {
-        "path": "/surah/1",
-        "ttfbMs": 8,
-        "loadMs": 39,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "font": 0,
-          "external-font": 0,
-          "stylesheet": 0,
-          "script": 0,
-          "document": 9269,
-          "other": 838
-        }
-      },
-      {
-        "path": "/surah/2",
-        "ttfbMs": 20,
-        "loadMs": 76,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "font": 0,
-          "external-font": 0,
-          "stylesheet": 0,
-          "script": 0,
-          "document": 33649,
-          "other": 838
-        }
-      },
-      {
-        "path": "/surah/2/2",
-        "ttfbMs": 23,
-        "loadMs": 67,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "font": 0,
-          "external-font": 0,
-          "stylesheet": 0,
-          "script": 0,
-          "document": 39292,
-          "other": 838
-        }
-      },
-      {
-        "path": "/compare/2:48",
-        "ttfbMs": 15,
-        "loadMs": 38,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "font": 0,
-          "external-font": 0,
-          "stylesheet": 0,
-          "script": 0,
-          "document": 7631,
-          "other": 838
-        }
-      },
-      {
-        "path": "/compare/2:48/2:123",
-        "ttfbMs": 8,
-        "loadMs": 36,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "font": 0,
-          "external-font": 0,
-          "stylesheet": 0,
-          "script": 0,
-          "document": 9060,
-          "other": 838
-        }
-      },
-      {
-        "path": "/review",
-        "ttfbMs": 2,
-        "loadMs": 22,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "font": 0,
-          "external-font": 0,
-          "stylesheet": 0,
-          "script": 0,
-          "document": 515,
-          "fetch": 0,
-          "other": 838
-        }
-      }
-    ],
-    "upstreamRequests": 0,
-    "upstreamJsonBytes": 0,
-    "browserBytes": {
-      "total": 112457,
-      "stylesheet": 0,
-      "font": 0,
-      "external-font": 0,
-      "document": 106591,
-      "script": 0,
-      "other": 5866,
-      "fetch": 0
-    }
-  },
-  "newVisitor": {
-    "label": "new visitor: warm server cache, empty browser cache",
-    "pages": [
-      {
-        "path": "/",
-        "ttfbMs": 5,
-        "loadMs": 485,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "document": 7175,
-          "stylesheet": 5426,
-          "font": 31342,
-          "script": 145870,
-          "external-font": 88545,
-          "other": 838
-        }
-      },
-      {
-        "path": "/surah/1",
-        "ttfbMs": 7,
-        "loadMs": 38,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "font": 0,
-          "external-font": 0,
-          "stylesheet": 0,
-          "script": 1557,
-          "document": 9269,
-          "other": 838
-        }
-      },
-      {
-        "path": "/surah/2",
-        "ttfbMs": 16,
-        "loadMs": 60,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "font": 0,
-          "external-font": 0,
-          "stylesheet": 0,
-          "script": 0,
-          "document": 33649,
-          "other": 838
-        }
-      },
-      {
-        "path": "/surah/2/2",
-        "ttfbMs": 16,
-        "loadMs": 63,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "font": 0,
-          "external-font": 0,
-          "stylesheet": 0,
-          "script": 0,
-          "document": 39292,
-          "other": 838
-        }
-      },
-      {
-        "path": "/compare/2:48",
-        "ttfbMs": 10,
-        "loadMs": 33,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "font": 0,
-          "external-font": 0,
-          "stylesheet": 0,
-          "script": 1259,
-          "document": 7631,
-          "other": 838
-        }
-      },
-      {
-        "path": "/compare/2:48/2:123",
-        "ttfbMs": 7,
-        "loadMs": 32,
-        "upstreamRequests": 0,
-        "upstreamJsonBytes": 0,
-        "browserBytes": {
-          "font": 0,
-          "external-font": 0,
-          "stylesheet": 0,
-          "script": 1418,
-          "document": 9060,
-          "other": 838
+          "script": 2690,
+          "document": 22925,
+          "other": 1565
         }
       },
       {
@@ -364,24 +118,270 @@
           "font": 0,
           "external-font": 0,
           "stylesheet": 0,
-          "script": 3465,
-          "document": 4423,
-          "fetch": 4666,
-          "other": 838
+          "script": 3943,
+          "document": 6798,
+          "fetch": 4768,
+          "other": 1565
+        }
+      }
+    ],
+    "upstreamRequests": 17,
+    "upstreamJsonBytes": 2252982,
+    "browserBytes": {
+      "total": 447620,
+      "document": 147732,
+      "font": 31342,
+      "stylesheet": 6172,
+      "script": 158107,
+      "external-font": 88544,
+      "other": 10955,
+      "fetch": 4768
+    }
+  },
+  "warm": {
+    "label": "second session: warm server cache, warm browser cache",
+    "pages": [
+      {
+        "path": "/",
+        "ttfbMs": 6,
+        "loadMs": 54,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "stylesheet": 0,
+          "font": 0,
+          "external-font": 0,
+          "document": 11377,
+          "script": 0,
+          "other": 1565
+        }
+      },
+      {
+        "path": "/surah/1",
+        "ttfbMs": 9,
+        "loadMs": 41,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "font": 0,
+          "external-font": 0,
+          "stylesheet": 0,
+          "script": 0,
+          "document": 13506,
+          "other": 1565
+        }
+      },
+      {
+        "path": "/surah/2",
+        "ttfbMs": 20,
+        "loadMs": 74,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "font": 0,
+          "external-font": 0,
+          "stylesheet": 0,
+          "script": 0,
+          "document": 37735,
+          "other": 1565
+        }
+      },
+      {
+        "path": "/surah/2/2",
+        "ttfbMs": 22,
+        "loadMs": 64,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "font": 0,
+          "external-font": 0,
+          "stylesheet": 0,
+          "script": 0,
+          "document": 43404,
+          "other": 1565
+        }
+      },
+      {
+        "path": "/compare/2:48",
+        "ttfbMs": 15,
+        "loadMs": 37,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "font": 0,
+          "external-font": 0,
+          "stylesheet": 0,
+          "script": 0,
+          "document": 11859,
+          "other": 1565
+        }
+      },
+      {
+        "path": "/compare/2:48/2:123",
+        "ttfbMs": 11,
+        "loadMs": 43,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "font": 0,
+          "external-font": 0,
+          "stylesheet": 0,
+          "script": 0,
+          "document": 22914,
+          "other": 1565
+        }
+      },
+      {
+        "path": "/review",
+        "ttfbMs": 2,
+        "loadMs": 19,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "font": 0,
+          "external-font": 0,
+          "stylesheet": 0,
+          "script": 0,
+          "document": 515,
+          "fetch": 4768,
+          "other": 1565
         }
       }
     ],
     "upstreamRequests": 0,
     "upstreamJsonBytes": 0,
     "browserBytes": {
-      "total": 399913,
-      "document": 110499,
-      "stylesheet": 5426,
+      "total": 157033,
+      "stylesheet": 0,
+      "font": 0,
+      "external-font": 0,
+      "document": 141310,
+      "script": 0,
+      "other": 10955,
+      "fetch": 4768
+    }
+  },
+  "newVisitor": {
+    "label": "new visitor: warm server cache, empty browser cache",
+    "pages": [
+      {
+        "path": "/",
+        "ttfbMs": 5,
+        "loadMs": 942,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "document": 11377,
+          "font": 31342,
+          "stylesheet": 6172,
+          "script": 148080,
+          "external-font": 88544,
+          "other": 1565
+        }
+      },
+      {
+        "path": "/surah/1",
+        "ttfbMs": 11,
+        "loadMs": 42,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "font": 0,
+          "external-font": 0,
+          "stylesheet": 0,
+          "script": 1829,
+          "document": 13506,
+          "other": 1565
+        }
+      },
+      {
+        "path": "/surah/2",
+        "ttfbMs": 18,
+        "loadMs": 68,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "font": 0,
+          "external-font": 0,
+          "stylesheet": 0,
+          "script": 0,
+          "document": 37735,
+          "other": 1565
+        }
+      },
+      {
+        "path": "/surah/2/2",
+        "ttfbMs": 21,
+        "loadMs": 65,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "font": 0,
+          "external-font": 0,
+          "stylesheet": 0,
+          "script": 0,
+          "document": 43404,
+          "other": 1565
+        }
+      },
+      {
+        "path": "/compare/2:48",
+        "ttfbMs": 9,
+        "loadMs": 30,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "font": 0,
+          "external-font": 0,
+          "stylesheet": 0,
+          "script": 1565,
+          "document": 11859,
+          "other": 1565
+        }
+      },
+      {
+        "path": "/compare/2:48/2:123",
+        "ttfbMs": 12,
+        "loadMs": 44,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "font": 0,
+          "external-font": 0,
+          "stylesheet": 0,
+          "script": 2690,
+          "document": 22914,
+          "other": 1565
+        }
+      },
+      {
+        "path": "/review",
+        "ttfbMs": 5,
+        "loadMs": 23,
+        "upstreamRequests": 0,
+        "upstreamJsonBytes": 0,
+        "browserBytes": {
+          "font": 0,
+          "external-font": 0,
+          "stylesheet": 0,
+          "script": 3943,
+          "document": 6798,
+          "fetch": 4768,
+          "other": 1565
+        }
+      }
+    ],
+    "upstreamRequests": 0,
+    "upstreamJsonBytes": 0,
+    "browserBytes": {
+      "total": 447481,
+      "document": 147593,
       "font": 31342,
-      "script": 153569,
-      "external-font": 88545,
-      "other": 5866,
-      "fetch": 4666
+      "stylesheet": 6172,
+      "script": 158107,
+      "external-font": 88544,
+      "other": 10955,
+      "fetch": 4768
     }
   },
   "naive": {

@@ -108,3 +108,23 @@ Statuses:
 | International transfers and SCCs | Stated. Hosting region: **Deploy** |
 | How changes are notified | Met (notice on the site, new effective date) |
 | Email and postal address; reply within 30 days | Email hamza@inheritingislam.com: Met. Postal address: **Deploy** (`[postal address]`) |
+
+## Tafsir and reflections (researched 18 October 2026)
+
+**Tafsir: Content API, works with the app's client-credentials token.** The OpenAPI spec lists no extra security for these routes.
+
+- `GET /resources/tafsirs` lists the available tafsirs.
+- `GET /tafsirs/{resource_id}/by_ayah/{ayah_key}` returns one passage: `text` (HTML), `resource_name`, `translated_name`, and `verses`, the keys the passage covers. A passage can explain several āyāt together; for example, Ibn Kathir explains 2:122–2:123 as one passage.
+- There are also `by_chapter`, `by_page`, `by_juz` and similar range routes, and `/quran/tafsirs/{id}`.
+- On the public endpoint the list includes:
+  - English: 169 Ibn Kathir (Abridged), 168 Ma'arif al-Qur'an, 817 Tazkirul Quran.
+  - Arabic: 91 al-Sa'di, 16 al-Muyassar, 14 Ibn Kathir, 15 al-Tabari, 90 al-Qurtubi, 93 al-Wasit, 94 al-Baghawi.
+  - Others in Bengali, Urdu, Russian and Kurdish.
+- The app offers 169 (default), 91, 16 and 14, but only those the API lists. Whether pre-live serves the same set is not yet verified (no credentials).
+- **HTML handling.** English passages use `<h2>`, `<p>` and `<div class="arabic uthmani">` (Arabic quotations). Arabic passages use `<p>` with `<span class="arabic qpc-hafs">` for Qur'anic quotes. `lib/tafsir/parse.ts` turns this into plain-text runs and never injects HTML.
+
+**QuranReflect: not added.** The Content API spec lists `GET /quran-reflect/v1/posts/feed`. It can filter by āyah (`filter[references][0][chapterId|from|to]`, `filter[postTypeIds]=1` for reflections, `filter[verifiedOnly]`), and `GET /quran-reflect/v1/posts/{id}`. QF's docs say these need the `post.read` scope. That scope is approved per client and is listed among the user scopes. Whether a client-credentials token can carry it could not be verified without credentials. As instructed (no OAuth), the app links out instead:
+- `https://quran.com/{chapter}/{verse}/reflections` was checked: it redirects to `/al-baqarah/48/reflections`, which shows the āyah's QuranReflect reflections.
+- `quranreflect.com/{c}/{v}` also works, but redirected to the Arabic interface from this network.
+
+Next step: ask QF whether `post.read` can be granted to a backend client. If yes, show 2–3 verified reflections per āyah, verbatim with author and link, through the same age-limited cache.

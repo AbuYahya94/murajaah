@@ -65,7 +65,7 @@ export function PairNote({ a, b }: { a: string; b: string }) {
         <span className="muted" role="status" aria-live="polite">
           {status === "saving" ? "Saving…" : status === "saved" || saved ? "Saved in this browser only" : "Kept in this browser only; never sent to a server"}
         </span>
-        <button type="button" className="btn btn-quiet btn-sm" onClick={download} disabled={Object.keys(notes).length === 0}>
+        <button type="button" className="btn btn-sm" onClick={download} disabled={Object.keys(notes).length === 0}>
           Download my notes
         </button>
       </div>

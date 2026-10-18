@@ -4,9 +4,10 @@ A small Qur'an revision aid built on [Quran Foundation's Content APIs](https://a
 
 - **Read** Al-Fātiḥah and Al-Baqarah, verbatim from the API: basmala, translation, per-āyah recitation, reading density, and a quiet "Similar" chip on āyāt with a look-alike in the surah.
 - **Compare** any two āyāt word by word. Differences are labelled (order swapped, different words, only in one āyah, vowels differ) and corresponding clauses sit side by side. The comparison is textual and symmetric.
+- **Understand and reflect** under each comparison: the tafsir of both āyāt, verbatim with attribution, with the differing words found in it (a text search, not interpretation); links to QuranReflect reflections; and a private note on the pair that returns in Review.
 - **Rehearse** a private list of āyāt and confusion pairs: text starts concealed, reveal it word by word, repeat the recitation. Stored in your browser.
 
-The demo is scoped to surahs 1–2, the dataset of QF's pre-live environment. Read [docs/REPORT.md](docs/REPORT.md) for the approach and measured numbers, and [docs/API-NOTES.md](docs/API-NOTES.md) for the API research and the credentials to request.
+The demo is scoped to surahs 1–2, the dataset of QF's pre-live environment. Read [docs/REPORT.md](docs/REPORT.md) for the approach and measured numbers, [docs/DEPLOY.md](docs/DEPLOY.md) for hosting, and [docs/API-NOTES.md](docs/API-NOTES.md) for the API research and the credentials to request.
 
 An [Inheriting Islam](https://inheritingislam.com) project · Built by Hamza Abdul-Tawwaab. Not an official Quran.com or Quran Foundation product.
 
@@ -37,8 +38,8 @@ QF_ENV=prelive            # or production, once approved
 | Command | What it does |
 |---|---|
 | `pnpm lint` / `pnpm typecheck` | ESLint (next/core-web-vitals + TypeScript), strict `tsc` |
-| `pnpm test` | 115 unit tests (Vitest): exact comparison, API client incl. shared throttling cooldown, age-limited cache with sweep, audio controller, review list, privacy-policy and report checks, glyph coverage; synthetic fixtures, no network |
-| `pnpm e2e` | Builds and runs the production app in pre-live mode against a local stand-in gateway, then drives it in headless Chrome (33 checks, including a fail-closed outage and browser copies aged past the limit) |
+| `pnpm test` | 126 unit tests (Vitest): exact comparison, API client incl. shared throttling cooldown, age-limited cache with sweep, audio controller, review list, privacy-policy and report checks, glyph coverage; synthetic fixtures, no network |
+| `pnpm e2e` | Builds and runs the production app in pre-live mode against a local stand-in gateway, then drives it in headless Chrome (38 checks, including a fail-closed outage and browser copies aged past the limit) |
 | `pnpm screenshots [url] [dir]` | Phone, desktop and 200% zoom screenshots, light and dark, with Arabic font and ink-clipping checks |
 | `pnpm brand [url]` | Rebuilds the icon PNGs, favicon sources and the 1200×630 share image (wordmark plus a real screenshot of 2:48/2:123) from `public/brand` and a running app |
 | `pnpm measure` | Upstream requests, bytes and timings for a scripted session, written to `docs/measurements.json` |
