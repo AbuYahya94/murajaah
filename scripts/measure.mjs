@@ -19,13 +19,17 @@
 import http from "node:http";
 import https from "node:https";
 import { spawn } from "node:child_process";
-import { rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import puppeteer from "puppeteer-core";
 
 const UPSTREAM = process.env.MEASURE_UPSTREAM ?? "https://api.quran.com/api/v4";
 const PROXY_PORT = 9301;
 const APP_PORT = 3200;
-const APP = `http://localhost:${APP_PORT}`;
+const APP = `http://127.0.0.1:${APP_PORT}`;
+/** MEASURE_TARGET=cf measures the Cloudflare build on `wrangler dev` (workerd, local KV). */
+const CF = process.env.MEASURE_TARGET === "cf";
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const env = { ...process.env, QF_CONTENT_BASE: `http://localhost:${PROXY_PORT}`, NEXT_TELEMETRY_DISABLED: "1" };
 
@@ -68,8 +72,11 @@ function run(cmd, args) {
   });
 }
 async function startServer() {
-  const p = spawn("pnpm", ["exec", "next", "start", "-p", String(APP_PORT)], { env, stdio: "ignore", detached: true });
-  for (let i = 0; i < 60; i++) {
+  const args = CF
+    ? ["exec", "wrangler", "dev", "--port", String(APP_PORT), "--ip", "127.0.0.1", "--persist-to", mkdtempSync(path.join(tmpdir(), "murajaah-measure-")), "--var", `QF_CONTENT_BASE:${env.QF_CONTENT_BASE}`]
+    : ["exec", "next", "start", "-p", String(APP_PORT)];
+  const p = spawn("pnpm", args, { env, stdio: "ignore", detached: true });
+  for (let i = 0; i < 240; i++) {
     try {
       if ((await fetch(APP + "/review")).ok) return p;
     } catch {}
@@ -172,11 +179,11 @@ function gzipWireBytes(url) {
 }
 
 // ---------- run ----------
-const result = { date: new Date().toISOString(), upstream: UPSTREAM, session: SESSION };
+const result = { date: new Date().toISOString(), target: CF ? "cloudflare-workers (wrangler dev, workerd, local KV)" : "next start (Node)", upstream: UPSTREAM, session: SESSION };
 rmSync(".next", { recursive: true, force: true }); // truly cold build
 take();
 const tb = performance.now();
-await run("pnpm", ["exec", "next", "build"]);
+await run("pnpm", CF ? ["exec", "opennextjs-cloudflare", "build"] : ["exec", "next", "build"]);
 result.build = { seconds: +((performance.now() - tb) / 1000).toFixed(1), ...take() };
 delete result.build.paths;
 
@@ -193,7 +200,7 @@ process.kill(-server.pid, "SIGTERM");
 result.naive = await naiveBaseline();
 proxy.close();
 
-writeFileSync("docs/measurements.json", JSON.stringify(result, null, 2) + "\n");
+writeFileSync(CF ? "docs/measurements-cf.json" : "docs/measurements.json", JSON.stringify(result, null, 2) + "\n");
 const brief = (s) => ({ perPage: s.pages.map((p) => `${p.path}: ${p.upstreamRequests} req`).join(", "), upstreamRequests: s.upstreamRequests, upstreamJsonKB: +(s.upstreamJsonBytes / 1024).toFixed(1), browserKB: +(s.browserBytes.total / 1024).toFixed(1), ttfbMs: s.pages.map((p) => `${p.path} ${p.ttfbMs}`) });
 console.log(JSON.stringify({ build: result.build, cold: brief(result.cold), warm: brief(result.warm), newVisitor: brief(result.newVisitor), naive: result.naive }, null, 2));
 process.exit(0);

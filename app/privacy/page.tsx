@@ -5,9 +5,9 @@ import { DeleteMyData } from "@/components/DeleteMyData";
 export const metadata: Metadata = { title: "Privacy policy" };
 
 /*
- * Items in [square brackets] must be filled in when the app is deployed
- * (hosting provider, its privacy policy, log retention, region, postal
- * address). They are left visible on purpose rather than invented.
+ * Items in [square brackets] are facts that could not be verified yet (for
+ * example the postal address, or Cloudflare's own edge-log retention). They
+ * are left visible on purpose rather than invented.
  */
 export default function Privacy() {
   return (
@@ -38,9 +38,11 @@ export default function Privacy() {
           asked for. The app uses them only to answer the request and does not store them.
         </li>
         <li>
-          <strong>Technical request data.</strong> Like any website, our hosting provider, [hosting provider], records access logs: IP address, time, requested address
-          (which can include the verse references above), browser user agent and response status. <em>Why:</em> to operate the service and protect it from abuse. These
-          logs are kept for [log retention period, to confirm on deploy] and are not used for anything else, combined with other data, or used to identify you.
+          <strong>Technical request data.</strong> The app runs on Cloudflare Workers. Cloudflare processes each request (including your IP address, the requested
+          address, which can contain the verse references above, and browser details) to deliver it and protect it from abuse, under its own privacy policy. The
+          app&apos;s own logs (Workers Logs) are set to record errors only, not every request, and Cloudflare keeps them for 7 days on the Workers Paid plan (3 days
+          on Free) <a href="https://developers.cloudflare.com/workers/observability/logs/workers-logs/">(source)</a>. We do not use them for anything else, combine
+          them with other data, or use them to identify you. How long Cloudflare keeps its own network logs: [not verified; see Cloudflare&apos;s privacy policy].
         </li>
         <li>
           <strong>Qur&apos;an content.</strong> Text, translation and audio references are fetched from QF&apos;s Content API by our server with an app credential. No
@@ -65,7 +67,8 @@ export default function Privacy() {
       <h2>4. Who else is involved (sub-processors)</h2>
       <ul>
         <li>
-          <strong>[hosting provider]</strong>: hosts the app and keeps the access logs described above. Privacy policy: [link to hosting provider&apos;s privacy policy].
+          <strong>Cloudflare</strong>: hosts the app on Cloudflare Workers, keeps the error logs described above, and stores the cached Qur&apos;an content (Workers KV,
+          at most six days). Privacy policy: <a href="https://www.cloudflare.com/privacypolicy/">cloudflare.com/privacypolicy</a>.
         </li>
         <li>
           <strong>Quran Foundation</strong>: provides the Content API. Your browser also loads the Qur&apos;an font from QF&apos;s CDN (verses.quran.foundation) and,
@@ -74,13 +77,13 @@ export default function Privacy() {
         </li>
       </ul>
       <p>
-        Before launch, our agreement with the hosting provider will be confirmed to include data-protection terms, and this list will be updated. Anyone we work with is
+        Our use of Cloudflare is covered by Cloudflare&apos;s customer terms and data processing addendum [to confirm for this account before launch]. Anyone we work with is
         required to respect Islamic content guidelines and must not misuse Qur&apos;anic text from the QF platform.
       </p>
 
       <h2>5. Security</h2>
       <ul>
-        <li>All traffic is served over HTTPS (TLS). The app stores no user data on the server; the host&apos;s logs are held [encrypted at rest, to confirm with the hosting provider].</li>
+        <li>All traffic is served over HTTPS (TLS). The app stores no user data on the server; Cloudflare holds its logs and KV data under its own security programme [encryption at rest not verified for this account].</li>
         <li>Only Hamza Abdul-Tawwaab has access to the hosting account and the app&apos;s QF credential [confirm on deploy: multi-factor authentication enabled on both].</li>
         <li>The QF client secret lives only in server environment variables, is never sent to browsers, and is rotated at least every 90 days and immediately after any suspected exposure.</li>
         <li>We respond to security incidents within 24 hours and report any affecting QF data to Quran Foundation within 24 hours. We hold ourselves to QF&apos;s Security Rule 6.9, which QF&apos;s developer privacy requirements reference.</li>
@@ -105,7 +108,7 @@ export default function Privacy() {
       <ul>
         <li>Your list stays in your browser until you delete it.</li>
         <li>The server keeps no user data, so there is no account data to retain. Deleting a Quran.com or QF account does not affect this app, which holds none of that account&apos;s data.</li>
-        <li>Access logs: [log retention period]. On request, we hard-delete log entries we can identify within 30 days, and any copies in backups within 90 days.</li>
+        <li>Error logs: 7 days on Workers Paid, 3 on Free (Cloudflare Workers Logs), then deleted by Cloudflare. On request, we delete log entries we can identify within 30 days, and any copies in backups within 90 days.</li>
       </ul>
 
       <h2>8. Children</h2>
@@ -116,7 +119,8 @@ export default function Privacy() {
 
       <h2>9. International transfers</h2>
       <p>
-        The app is available worldwide and hosted in [hosting region], which may be outside your country. Where data such as access logs is transferred internationally,
+        The app is available worldwide and runs on Cloudflare&apos;s global network: each request is served from a Cloudflare data center near you, and the cached
+        Qur&apos;an content is replicated across that network, so data may be processed outside your country. Where data such as access logs is transferred internationally,
         we rely on the EU Standard Contractual Clauses or an equivalent framework, and we comply with the data-protection and transfer laws that apply where our users
         live.
       </p>

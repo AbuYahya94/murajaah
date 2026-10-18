@@ -24,7 +24,9 @@
     "NEXT_PUBLIC_SITE_URL": "https://murajaah.inheritingislam.com"
   },
   "routes": [{ "pattern": "murajaah.inheritingislam.com", "custom_domain": true }],
-  "observability": { "enabled": true },
+  // Workers Logs: errors and console output only; per-request invocation logs
+  // (which would record verse references in URLs) are off. See /privacy.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   // Default CPU limit on the Workers Paid plan is 30 s per request; this app
   // needs far less (see docs/DEPLOY.md), so it is capped to fail fast.
   "limits": { "cpu_ms": 5000 }
