@@ -34,11 +34,13 @@ const ENDPOINTS = {
 export function resolveConfig(env: Record<string, string | undefined> = process.env): QfConfig {
   const clientId = env.QF_CLIENT_ID?.trim();
   const clientSecret = env.QF_CLIENT_SECRET?.trim();
-  // Optional override, e.g. a local counting proxy used by scripts/measure.mjs.
+  // Optional overrides: a local counting proxy (scripts/measure.mjs) or the
+  // local stand-in gateway used by the end-to-end test (test/e2e).
   const override = env.QF_CONTENT_BASE?.trim().replace(/\/+$/, "");
   if (!clientId || !clientSecret) return { mode: "public", contentBase: override || ENDPOINTS.public.contentBase };
   const mode: QfMode = env.QF_ENV?.trim() === "production" ? "production" : "prelive";
-  return { mode, ...ENDPOINTS[mode], ...(override ? { contentBase: override } : {}), clientId, clientSecret };
+  const authOverride = env.QF_AUTH_BASE?.trim().replace(/\/+$/, "");
+  return { mode, ...ENDPOINTS[mode], ...(override ? { contentBase: override } : {}), ...(authOverride ? { authBase: authOverride } : {}), clientId, clientSecret };
 }
 
 /** Base for relative audio paths returned by the recitation endpoints. */

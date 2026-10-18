@@ -8,7 +8,8 @@ import { RECITER } from "@/components/VerseCard";
 import { ReviewToggle } from "@/components/ReviewToggle";
 import { TranslationToggle } from "@/components/TranslationToggle";
 import { chapterOr404, servedChapters } from "@/lib/data";
-import { VERSE_BLOCK, getChapterAudio, getChapterTranslation, getVerseBlock } from "@/lib/qf/content";
+import { getAudioBlock, getChapterTranslation, getVerseBlock } from "@/lib/cached";
+import { VERSE_BLOCK } from "@/lib/qf/content";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -49,7 +50,7 @@ export default async function SurahPage({ params }: { params: Promise<Params> })
   const [verses, translation, audio] = await Promise.all([
     getVerseBlock(chapter.id, p),
     getChapterTranslation(chapter.id),
-    getChapterAudio(chapter.id).catch(() => ({}) as Record<string, string>),
+    getAudioBlock(chapter.id, p).catch(() => ({}) as Record<string, string>),
   ]);
   const from = verses[0]?.n ?? 1;
   const to = verses[verses.length - 1]?.n ?? from;
@@ -86,7 +87,7 @@ export default async function SurahPage({ params }: { params: Promise<Params> })
               <PlayButton verseKey={v.key} src={audio[v.key]} reciter={RECITER} />
               <ReviewToggle verseKey={v.key} />
               <span className="spacer" />
-              <Link className="btn" href={`/compare/${v.key}`} aria-label={`Compare ${v.key} with another āyah`}>
+              <Link className="btn" prefetch={false} href={`/compare/${v.key}`} aria-label={`Compare ${v.key} with another āyah`}>
                 <Icon name="compare" />
                 Compare
               </Link>
@@ -103,7 +104,7 @@ export default async function SurahPage({ params }: { params: Promise<Params> })
 
       <nav className="pager" aria-label="Āyāt pages">
         {p > 1 ? (
-          <Link className="btn" href={href(p - 1)}>
+          <Link prefetch={false} className="btn" href={href(p - 1)}>
             <Icon name="arrowLeft" />
             Āyāt {(p - 2) * VERSE_BLOCK + 1}–{(p - 1) * VERSE_BLOCK}
           </Link>
@@ -114,7 +115,7 @@ export default async function SurahPage({ params }: { params: Promise<Params> })
           Page {p} of {pages}
         </span>
         {p < pages ? (
-          <Link className="btn" href={href(p + 1)}>
+          <Link prefetch={false} className="btn" href={href(p + 1)}>
             Āyāt {p * VERSE_BLOCK + 1}–{Math.min(chapter.verses, (p + 1) * VERSE_BLOCK)}
             <Icon name="arrowRight" />
           </Link>

@@ -31,7 +31,7 @@ export function VerseCard({
     <article className="compare-card" aria-labelledby={`h-${verse.key}`}>
       <div className="verse-bar">
         <H id={`h-${verse.key}`} style={{ fontSize: "1rem" }}>
-          <Link className="verse-key" href={readHref}>
+          <Link className="verse-key" prefetch={false} href={readHref}>
             {verse.key}
           </Link>{" "}
           <span className="muted" style={{ fontWeight: 400 }}>

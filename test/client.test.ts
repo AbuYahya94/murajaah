@@ -29,13 +29,20 @@ function setup(config: QfConfig, responder: (url: string, init?: RequestInit) =>
 }
 
 describe("QfClient (public endpoint)", () => {
-  it("builds the URL, sends no auth headers and passes Next cache hints", async () => {
+  it("builds the URL and sends no auth headers", async () => {
     const { client, calls } = setup(PUBLIC, () => json({ ok: 1 }));
-    await expect(client.get("/chapters", { language: "en", skip: undefined }, { revalidate: 60 })).resolves.toEqual({ ok: 1 });
+    await expect(client.get("/chapters", { language: "en", skip: undefined })).resolves.toEqual({ ok: 1 });
     expect(calls[0]!.url).toBe("https://api.example/v4/chapters?language=en");
-    const init = calls[0]!.init as RequestInit & { next?: { revalidate: number } };
-    expect(init.next).toEqual({ revalidate: 60 });
-    expect((init.headers as Record<string, string>)["x-auth-token"]).toBeUndefined();
+    expect((calls[0]!.init!.headers as Record<string, string>)["x-auth-token"]).toBeUndefined();
+  });
+
+  it("lets framework control-flow errors through untouched", async () => {
+    const control = Object.assign(new Error("dynamic usage"), { digest: "DYNAMIC_SERVER_USAGE" });
+    const { client, calls } = setup(PUBLIC, () => {
+      throw control;
+    });
+    await expect(client.get("/x")).rejects.toBe(control);
+    expect(calls).toHaveLength(1);
   });
 
   it("retries 503 with exponential backoff, then succeeds", async () => {

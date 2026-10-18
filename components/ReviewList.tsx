@@ -57,7 +57,7 @@ export function ReviewList() {
           <strong>Nothing to review yet.</strong>
         </p>
         <p className="muted">Use the bookmark beside any āyah, or “Review again” on a comparison, to add it here.</p>
-        <Link className="btn btn-primary" href="/surah/2">
+        <Link prefetch={false} className="btn btn-primary" href="/surah/2">
           Open Al-Baqarah
         </Link>
       </div>
@@ -90,7 +90,7 @@ export function ReviewList() {
           return (
             <li key={item.key} className="verse">
               <div className="verse-bar">
-                <Link className="verse-key" href={readHref}>
+                <Link className="verse-key" prefetch={false} href={readHref}>
                   {item.key}
                 </Link>
                 <span className="muted" style={{ fontSize: "0.9rem" }}>
@@ -128,11 +128,11 @@ export function ReviewList() {
                   {revisedToday ? "Revised today" : "Mark revised"}
                 </button>
                 {item.with ? (
-                  <Link className="btn" href={`/compare/${item.key}/${item.with}`}>
+                  <Link className="btn" prefetch={false} href={`/compare/${item.key}/${item.with}`}>
                     <Icon name="compare" /> Compare with {item.with}
                   </Link>
                 ) : (
-                  <Link className="btn" href={`/compare/${item.key}`}>
+                  <Link className="btn" prefetch={false} href={`/compare/${item.key}`}>
                     <Icon name="compare" /> Compare
                   </Link>
                 )}

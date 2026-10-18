@@ -12,11 +12,11 @@ export function Nav() {
   const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href)) ? "page" : undefined;
   return (
     <nav className="nav" aria-label="Main">
-      <Link href="/surah/2" aria-current={current("/surah")}>
+      <Link prefetch={false} href="/surah/2" aria-current={current("/surah")}>
         <Icon name="book" />
         <span>Read</span>
       </Link>
-      <Link href="/review" aria-current={current("/review")}>
+      <Link prefetch={false} href="/review" aria-current={current("/review")}>
         <Icon name="bookmark" />
         <span>
           Review<span className="label-long"> again</span>

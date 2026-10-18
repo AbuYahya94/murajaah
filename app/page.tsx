@@ -18,10 +18,10 @@ export default async function Home() {
               of what you want to review again.
             </p>
             <div className="chips">
-              <Link className="btn btn-primary" href="/compare/2:48/2:123">
+              <Link className="btn btn-primary" prefetch={false} href="/compare/2:48/2:123">
                 See an example: 2:48 and 2:123
               </Link>
-              <Link className="btn" href="/surah/2">
+              <Link prefetch={false} className="btn" href="/surah/2">
                 Read Al-Baqarah
               </Link>
             </div>
@@ -36,7 +36,7 @@ export default async function Home() {
           <ul className="grid" role="list" style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {chapters.map((c) => (
               <li key={c.id}>
-                <Link className="surah-card" href={`/surah/${c.id}`}>
+                <Link prefetch={false} className="surah-card" href={`/surah/${c.id}`}>
                   <span className="surah-num">{c.id}</span>
                   <span>
                     <strong>{c.name}</strong>

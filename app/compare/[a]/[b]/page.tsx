@@ -78,10 +78,10 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
           )}
           <span className="spacer" style={{ flex: 1 }} />
           <TranslationToggle />
-          <Link className="btn" href={`/compare/${kb.key}/${ka.key}`}>
+          <Link className="btn" prefetch={false} href={`/compare/${kb.key}/${ka.key}`}>
             <Icon name="compare" /> Swap
           </Link>
-          <Link className="btn" href={`/compare/${ka.key}`}>
+          <Link className="btn" prefetch={false} href={`/compare/${ka.key}`}>
             Compare {ka.key} with another
           </Link>
         </div>

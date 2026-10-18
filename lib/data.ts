@@ -1,6 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { getChapters } from "./qf/content";
+import { getChapters } from "./cached";
 import { availableChapters, parseKey } from "./scope";
 import type { Chapter } from "./types";
 

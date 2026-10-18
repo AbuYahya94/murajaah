@@ -1,12 +1,12 @@
 import { QfClient } from "./client.ts";
 import { audioUrl } from "./config.ts";
-import type { RawAudioFilesResponse, RawChaptersResponse, RawTranslationsResponse, RawVerse, RawVerseResponse, RawVersesResponse } from "./types.ts";
+import type { RawAudioFilesResponse, RawChaptersResponse, RawTranslationsResponse, RawVerse, RawVersesResponse } from "./types.ts";
 import type { Chapter, ChapterTranslation, Verse } from "../types.ts";
 
 /**
- * One day. Quran Foundation's Developer Terms forbid caching content longer
- * than a week, so every cache layer (Next data cache, CDN, browser) stays
- * well inside that.
+ * Single-request content functions. They do not cache; lib/cached.ts wraps
+ * them in the Next data cache. One day: Quran Foundation's Developer Terms
+ * forbid caching content longer than a week, so every layer stays well inside.
  */
 export const REVALIDATE_SECONDS = 86_400;
 /** Verses are fetched in aligned blocks of 50 so pages and comparisons share cache entries. */
@@ -22,10 +22,8 @@ export function qf(): QfClient {
   return shared;
 }
 
-const cache = { revalidate: REVALIDATE_SECONDS };
-
 export async function getChapters(client = qf()): Promise<Chapter[]> {
-  const res = await client.get<RawChaptersResponse>("/chapters", { language: "en" }, cache);
+  const res = await client.get<RawChaptersResponse>("/chapters", { language: "en" });
   return res.chapters.map((c) => ({
     id: c.id,
     name: c.name_simple,
@@ -53,43 +51,51 @@ export function toVerse(v: RawVerse): Verse {
 const VERSE_FIELDS = { words: true, word_fields: "text_qpc_hafs", fields: "text_qpc_hafs" } as const;
 
 export async function getVerseBlock(chapter: number, block: number, client = qf()): Promise<Verse[]> {
-  const res = await client.get<RawVersesResponse>(`/verses/by_chapter/${chapter}`, { ...VERSE_FIELDS, per_page: VERSE_BLOCK, page: block }, cache);
+  const res = await client.get<RawVersesResponse>(`/verses/by_chapter/${chapter}`, { ...VERSE_FIELDS, per_page: VERSE_BLOCK, page: block });
   return res.verses.map(toVerse);
 }
 
-/** Verses `from..to` (inclusive) of a chapter, fetched as 1+ aligned, cacheable blocks. */
-export async function getVerses(chapter: number, from: number, to: number, client = qf()): Promise<Verse[]> {
-  const first = Math.floor((from - 1) / VERSE_BLOCK) + 1;
-  const last = Math.floor((to - 1) / VERSE_BLOCK) + 1;
-  const blocks = await Promise.all(Array.from({ length: last - first + 1 }, (_, i) => getVerseBlock(chapter, first + i, client)));
+/** Block numbers covering verses `from..to`. */
+export function blocksFor(from: number, to: number): number[] {
+  const first = blockOf(from);
+  return Array.from({ length: blockOf(to) - first + 1 }, (_, i) => first + i);
+}
+
+/**
+ * Verses `from..to` (inclusive) of a chapter, built from aligned blocks so
+ * different ranges share cache entries. `block` is the (cached) block fetcher.
+ */
+export async function versesFrom(
+  block: (chapter: number, n: number) => Promise<Verse[]>,
+  chapter: number,
+  from: number,
+  to: number,
+): Promise<Verse[]> {
+  const blocks = await Promise.all(blocksFor(from, to).map((n) => block(chapter, n)));
   return blocks.flat().filter((v) => v.n >= from && v.n <= to);
 }
 
-/** One verse. Served from its chapter block so it shares the reader's cache entry. */
-export async function getVerse(chapter: number, verse: number, client = qf()): Promise<Verse | null> {
-  const [v] = await getVerses(chapter, verse, verse, client);
-  return v ?? null;
+export function getVerses(chapter: number, from: number, to: number, client = qf()): Promise<Verse[]> {
+  return versesFrom((c, n) => getVerseBlock(c, n, client), chapter, from, to);
 }
 
-/** Direct by-key lookup (used by the baseline measurement; the app prefers getVerse). */
-export async function getVerseByKey(key: string, client = qf()): Promise<Verse> {
-  const res = await client.get<RawVerseResponse>(`/verses/by_key/${key}`, VERSE_FIELDS, cache);
-  return toVerse(res.verse);
-}
-
-/** Per-āyah audio file URLs for one reciter and chapter. */
-export async function getChapterAudio(chapter: number, reciter = RECITATION_ID, client = qf()): Promise<Record<string, string>> {
+/**
+ * Per-āyah audio URLs for one aligned block of 50 āyāt (same alignment as the
+ * verse blocks), so a page or a single āyah costs one small cached request.
+ */
+export async function getAudioBlock(chapter: number, block: number, reciter = RECITATION_ID, client = qf()): Promise<Record<string, string>> {
+  const res = await client.get<RawAudioFilesResponse>(`/recitations/${reciter}/by_chapter/${chapter}`, { per_page: VERSE_BLOCK, page: block });
   const out: Record<string, string> = {};
-  for (let page = 1; page <= 20; page++) {
-    const res = await client.get<RawAudioFilesResponse>(`/recitations/${reciter}/by_chapter/${chapter}`, { per_page: VERSE_BLOCK, page }, cache);
-    for (const f of res.audio_files) out[f.verse_key] = audioUrl(f.url);
-    if (!res.pagination?.next_page) break;
-  }
+  for (const f of res.audio_files) out[f.verse_key] = audioUrl(f.url);
   return out;
 }
 
+export function blockOf(verse: number): number {
+  return Math.floor((verse - 1) / VERSE_BLOCK) + 1;
+}
+
 export async function getChapterTranslation(chapter: number, id = TRANSLATION_ID, client = qf()): Promise<ChapterTranslation> {
-  const res = await client.get<RawTranslationsResponse>(`/quran/translations/${id}`, { chapter_number: chapter }, cache);
+  const res = await client.get<RawTranslationsResponse>(`/quran/translations/${id}`, { chapter_number: chapter });
   return { id, name: res.meta?.translation_name ?? "", author: res.meta?.author_name ?? "", texts: res.translations.map((t) => plainText(t.text)) };
 }
 

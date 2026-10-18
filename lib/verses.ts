@@ -1,5 +1,6 @@
 import "server-only";
-import { getChapterAudio, getChapterTranslation, getVerse, getVerses } from "./qf/content";
+import { getAudioBlock, getChapterTranslation, getVerse, getVerses } from "./cached";
+import { blockOf } from "./qf/content";
 import type { Chapter, Verse } from "./types";
 
 export interface VerseBundle {
@@ -17,7 +18,7 @@ export async function verseBundle(chapter: Chapter, n: number): Promise<VerseBun
   const [verse, tr, audio] = await Promise.all([
     getVerse(chapter.id, n),
     getChapterTranslation(chapter.id).catch(() => null),
-    getChapterAudio(chapter.id).catch(() => ({}) as Record<string, string>),
+    getAudioBlock(chapter.id, blockOf(n)).catch(() => ({}) as Record<string, string>),
   ]);
   if (!verse) return null;
   return { verse, translation: tr?.texts[n - 1], audio: audio[verse.key] };

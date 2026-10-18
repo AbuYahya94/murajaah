@@ -42,7 +42,7 @@ export default async function PickPartner({ params }: { params: Promise<{ a: str
             <ul className="chips" role="list" style={{ listStyle: "none", padding: 0, margin: 0 }}>
               {suggestions.map((s) => (
                 <li key={s.key}>
-                  <Link className="btn" href={`/compare/${k.key}/${s.key}`}>
+                  <Link className="btn" prefetch={false} href={`/compare/${k.key}/${s.key}`}>
                     {s.key} <span className="muted">· {s.shared} words in common</span>
                   </Link>
                 </li>

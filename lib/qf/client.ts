@@ -11,7 +11,7 @@ export class QfError extends Error {
   }
 }
 
-type FetchLike = (input: string, init?: RequestInit & { next?: { revalidate?: number | false; tags?: string[] } }) => Promise<Response>;
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface QfClientOptions {
   config?: QfConfig;
@@ -24,11 +24,6 @@ export interface QfClientOptions {
   /** Max requests in flight at once; a polite ceiling well under any quota. */
   concurrency?: number;
   timeoutMs?: number;
-}
-
-export interface GetOptions {
-  /** Next.js data-cache lifetime in seconds. Kept under the 7-day limit in QF's Developer Terms. */
-  revalidate?: number;
 }
 
 const RETRYABLE = new Set([408, 425, 429, 500, 502, 503, 504]);
@@ -73,13 +68,18 @@ export class QfClient {
     this.timeoutMs = opts.timeoutMs ?? 15_000;
   }
 
-  async get<T>(path: string, params: Record<string, string | number | boolean | undefined> = {}, opts: GetOptions = {}): Promise<T> {
+  /**
+   * GET a content route. Caching is deliberately not done here: the caller
+   * (lib/cached.ts) caches by route + params, so rotating access tokens never
+   * become part of a cache key.
+   */
+  async get<T>(path: string, params: Record<string, string | number | boolean | undefined> = {}): Promise<T> {
     const url = new URL(this.config.contentBase + path);
     for (const [k, v] of Object.entries(params)) if (v !== undefined) url.searchParams.set(k, String(v));
-    return this.withSlot(() => this.request<T>(url.toString(), path, opts));
+    return this.withSlot(() => this.request<T>(url.toString(), path));
   }
 
-  private async request<T>(url: string, path: string, opts: GetOptions): Promise<T> {
+  private async request<T>(url: string, path: string): Promise<T> {
     let refreshedToken = false;
     for (let attempt = 0; ; attempt++) {
       let res: Response;
@@ -90,13 +90,10 @@ export class QfClient {
           headers["x-client-id"] = this.config.clientId!;
         }
         this.stats.requests++;
-        res = await this.fetchImpl(url, {
-          headers,
-          signal: AbortSignal.timeout(this.timeoutMs),
-          ...(opts.revalidate !== undefined ? { next: { revalidate: opts.revalidate } } : {}),
-        });
+        res = await this.fetchImpl(url, { headers, signal: AbortSignal.timeout(this.timeoutMs) });
       } catch (err) {
-        if (err instanceof QfError) throw err;
+        // Typed errors and framework control-flow errors (they carry a digest) pass through untouched.
+        if (err instanceof QfError || (err && typeof err === "object" && "digest" in err)) throw err;
         if (attempt >= this.maxRetries) throw new QfError(`Network error for ${path}: ${(err as Error).message}`, null, path);
         await this.backoff(attempt, null);
         continue;
@@ -147,7 +144,6 @@ export class QfClient {
         accept: "application/json",
       },
       body: "grant_type=client_credentials&scope=content",
-      cache: "no-store",
       signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (!res.ok) throw new QfError(`OAuth2 token request failed (${res.status})`, res.status, "/oauth2/token");

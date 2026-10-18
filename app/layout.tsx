@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <header className="site-header">
           <div className="wrap">
-            <Link href="/" className="brand" aria-label="Murāja‘ah, home">
+            <Link prefetch={false} href="/" className="brand" aria-label="Murāja‘ah, home">
               <span>Murāja‘ah</span>
               <span className="brand-ar" lang="ar" aria-hidden="true">
                 مراجعة
