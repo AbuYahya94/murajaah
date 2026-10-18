@@ -154,6 +154,13 @@ Fixed after the second review:
 - **Throttling.** After `Retry-After: 300`, each new request still hit QF. A shared cooldown now stops that. 3 new tests fail on the old client.
 - **Privacy.** "Nothing about you" contradicted the IP logging. The policy is rewritten against QF's developer privacy checklist (mapped item by item in `docs/API-NOTES.md`) and adds Delete my data. The new test's 24 checks all fail on the old page.
 
+Fixed after the third review (each with a test that failed before):
+- **Audio.** Late outcomes of superseded attempts (a resume or repeat whose `play()` rejects after another āyah was chosen) no longer mark the current āyah as errored. Every async outcome is checked against its request generation.
+- **Cooldown.** The shared cooldown is now checked before every upstream attempt, including a retry after sleeping. A request that backed off after a 503 no longer contacts QF if another request was told to wait meanwhile.
+- **Delete my data.** It now clears both localStorage and the in-session fallback copy, and reports when the browser blocked storage.
+- **Browser copies.** Content in open tabs, in history restores and in the review list now expires at the same limit (see "Content retention and caching").
+- **Small fixes.** The missing space in "… and its vowels differ" is fixed. New guard tests lock in that dissimilar pairs, such as 2:153 with 2:257, are never suggested.
+
 Still open, by design or until deployment:
 - **Discovery scope.** Look-alike discovery is same-surah and whole-āyah only. Cross-surah look-alikes and short embedded phrases are not found.
 - **Pre-live unverified.** The real QF pre-live service is untested until credentials exist.
@@ -170,21 +177,24 @@ Still open, by design or until deployment:
 
 ## Testing
 
-- **Unit.** 104 Vitest tests:
+- **Unit.** 115 Vitest tests:
   - the comparison: exact positions on the 2:48/2:123 shape, symmetry, vowel-only, presentational marks, a single move, additions against substitutions, moved with vowels, folded letter differences;
   - the API client: retries, `Retry-After` within and beyond the cap, token-endpoint retries, the shared cooldown, single-flight token, 401 recovery;
   - the content cache: fresh, stale, expired, shared refresh, failed refresh up to the limit, purge on read and on a timer, LRU;
-  - the audio controller: superseded and failed lookups, cancel on navigation, resume;
+  - the audio controller: superseded and failed lookups, cancel on navigation, resume, late play() rejections;
+  - Delete my data (quota-rejected writes, blocked storage) and the comparison summary wording;
   - the privacy policy against QF's checklist;
   - the review list: pairs and defensive parsing;
   - config and glyph coverage.
-- **End-to-end.** `pnpm e2e`: 29 of 29 checks pass. The production build runs in pre-live mode against a local stand-in gateway, which enforces QF's token and header contract and forwards to the public API for real data. It covers:
+- **End-to-end.** `pnpm e2e`: 33 of 33 checks pass. The production build runs in pre-live mode against a local stand-in gateway, which enforces QF's token and header contract and forwards to the public API for real data. It covers:
   - the token on first request, the basmala, the Similar chip, the exact marks on live data (2:48/2:123, and 2:153/2:257 moved with vowels), and Swap symmetry;
   - keyboard review toggle and persistence;
   - saving a pair and word-by-word reveal;
   - audio with the mini-player, pause on navigation, and on Review the label matching the āyah actually loaded;
   - Delete my data;
   - token refresh, 401 recovery, and a fail-closed outage with retry;
+  - content aged past a 12-second limit while the API is down: an open tab, a history entry and the review list all stop showing it;
+  - 2:257 never suggested for 2:153;
   - offline notice, every internal link checked, no console errors.
 - **Static checks.** `pnpm lint` and `pnpm typecheck` are clean.
 
