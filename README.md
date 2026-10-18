@@ -2,9 +2,9 @@
 
 A small Qur'an revision aid built on [Quran Foundation's Content APIs](https://api-docs.quran.foundation/).
 
-- **Read** Al-Fātiḥah and Al-Baqarah, verbatim from the API, with translation and per-āyah recitation.
-- **Compare** any two āyāt word by word. The words that differ are marked in both, and the app suggests āyāt in the same surah with similar wording. The comparison is textual and computed on request.
-- **Review again**: a private list of āyāt to come back to, stored only in your browser.
+- **Read** Al-Fātiḥah and Al-Baqarah, verbatim from the API: basmala, translation, per-āyah recitation, reading density, and a quiet "Similar" chip on āyāt with a look-alike in the surah.
+- **Compare** any two āyāt word by word. Differences are labelled (order swapped, different words, only in one āyah, vowels differ) and corresponding clauses sit side by side. The comparison is textual and symmetric.
+- **Rehearse** a private list of āyāt and confusion pairs: text starts concealed, reveal it word by word, repeat the recitation. Stored in your browser.
 
 The demo is scoped to surahs 1–2, the dataset of QF's pre-live environment. Read [docs/REPORT.md](docs/REPORT.md) for the approach and measured numbers, and [docs/API-NOTES.md](docs/API-NOTES.md) for the API research and the credentials to request.
 
@@ -37,8 +37,8 @@ QF_ENV=prelive            # or production, once approved
 | Command | What it does |
 |---|---|
 | `pnpm lint` / `pnpm typecheck` | ESLint (next/core-web-vitals + TypeScript), strict `tsc` |
-| `pnpm test` | 43 unit tests (Vitest): API client, normalization, diff, review queue, config; synthetic fixtures, no network |
-| `pnpm e2e` | Builds and runs the production app in pre-live mode against a local stand-in gateway, then drives it in headless Chrome (17 checks) |
+| `pnpm test` | 64 unit tests (Vitest): exact comparison, API client, age-limited cache, review list, config, glyph coverage; synthetic fixtures, no network |
+| `pnpm e2e` | Builds and runs the production app in pre-live mode against a local stand-in gateway, then drives it in headless Chrome (26 checks, including a fail-closed outage) |
 | `pnpm screenshots [url] [dir]` | Phone, desktop and 200% zoom screenshots, light and dark, with Arabic font and ink-clipping checks |
 | `pnpm measure` | Upstream requests, bytes and timings for a scripted session, written to `docs/measurements.json` |
 
@@ -48,12 +48,12 @@ QF_ENV=prelive            # or production, once approved
 
 ```mermaid
 flowchart LR
-  B[Browser] -- "HTML (static / ISR)" --> N[Next.js 16 App Router<br/>server components]
-  B -- "/api/verses (review list)" --> N
+  B[Browser] -- "HTML, rendered per request" --> N[Next.js 16 App Router<br/>server components]
+  B -- "/api/verses, /api/audio (review list)" --> N
   B -. "mp3 on play" .-> A[(verses.quran.com)]
   B -. "UthmanicHafs font" .-> F[(QF font CDN)]
   B --- L[(localStorage<br/>review list, prefs)]
-  N --> C[lib/cached.ts<br/>data cache by route + params, 1 day<br/>in-flight coalescing]
+  N --> C[lib/cached.ts · ContentCache<br/>refresh after 1 day, never served after 6<br/>keyed by env + resource + params, coalesced]
   C --> Q[lib/qf/client.ts<br/>OAuth2 client_credentials<br/>retries · Retry-After · concurrency 4]
   Q --> API[(QF Content API v4<br/>pre-live / production<br/>or public v4)]
 ```
@@ -62,16 +62,17 @@ flowchart LR
 app/                 routes: / · /surah/[chapter]/[[...page]] · /compare/[a] · /compare/[a]/[b] · /review · /api/verses
 components/          Ayah (verbatim words), VerseCard, controls, review list
 lib/qf/              API config, typed client, single-request content functions
-lib/cached.ts        the only content path used by pages (cache + coalescing)
-lib/compare/         word normalization + LCS alignment, suggestions
-lib/review/          review-queue rules (pure) and local storage
+lib/content-cache.ts age-limited cache: refresh, hard 6-day limit, fail closed
+lib/cached.ts        the only content path used by pages
+lib/compare/         exact symmetric comparison (exact.ts), suggestions, alignment
+lib/review/          review list rules incl. pairs (pure) and local storage
 test/                unit tests, synthetic fixtures, e2e smoke test + stand-in gateway
 scripts/             screenshots + typesetting checks, measurements
 ```
 
 ## Privacy
 
-There are no analytics, no tracking and no accounts. The review list and the translation preference stay in your browser's localStorage. The server receives only page requests. Next.js telemetry is disabled in the package scripts.
+No accounts, cookies, analytics or tracking. The review list and preferences live in your browser's localStorage. Verse references do reach this site's server in page addresses and in the review page's requests (for example `/api/verses?keys=2:48`), so they can appear in server logs. See `/privacy` and `/terms` in the app. Next.js telemetry is disabled in the package scripts.
 
 ## License and content
 
