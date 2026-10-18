@@ -26,7 +26,8 @@ function AlsoDiffers({ d, a, b }: { d: Difference; a: Verse; b: Verse }) {
   if (!d.detail) return null;
   return (
     <span className="also">
-      {d.detail === "vowels" ? "and its vowels differ: " : "and a letter differs: "}
+      {" "}
+      {d.detail === "vowels" ? "and its vowels differ:" : "and a letter differs:"}
       <span className="pair-key">{a.key}</span> <Ar verse={a} ps={d.a} /> <span className="pair-key">{b.key}</span> <Ar verse={b} ps={d.b} />
     </span>
   );

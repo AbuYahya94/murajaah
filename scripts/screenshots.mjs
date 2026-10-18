@@ -25,6 +25,7 @@ const pages = [
   ["surah-2", "/surah/2"],
   ["surah-2-compact", "/surah/2"],
   ["compare-2-48-2-123", "/compare/2:48/2:123"],
+  ["compare-2-153-2-257", "/compare/2:153/2:257"],
   ["pick-2-48", "/compare/2:48"],
   ["review", "/review"],
   ["privacy", "/privacy"],
