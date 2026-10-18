@@ -18,7 +18,8 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "e2e": "node test/e2e/smoke.mjs",
     "measure": "node scripts/measure.mjs",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "brand": "node scripts/make-brand-assets.mjs"
   },
   "dependencies": {
     "next": "^16.4.2",

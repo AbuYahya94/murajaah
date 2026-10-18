@@ -10,10 +10,28 @@ import "./globals.css";
 // Self-hosted at build time by next/font: no runtime request to Google.
 const figtree = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font-figtree", display: "swap" });
 
+/** Set NEXT_PUBLIC_SITE_URL on deploy so share previews use absolute URLs. */
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const DESCRIPTION = "Compare look-alike āyāt word by word, see exactly what differs, and rehearse them from memory. Al-Fatihah and Al-Baqarah, built on Quran Foundation APIs.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: { default: "Murāja‘ah · Qur'an revision", template: "%s · Murāja‘ah" },
-  description: "Read Al-Fatihah and Al-Baqarah, compare look-alike āyāt word by word, and keep a private list of āyāt to review again. Built on Quran Foundation APIs.",
+  description: DESCRIPTION,
   robots: { index: false },
+  openGraph: {
+    type: "website",
+    siteName: "Murāja‘ah",
+    title: "Murāja‘ah · Keep look-alike āyāt apart",
+    description: DESCRIPTION,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "The Murāja‘ah wordmark beside a real comparison of 2:48 and 2:123 with the swapped and differing words marked." }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Murāja‘ah · Keep look-alike āyāt apart",
+    description: DESCRIPTION,
+    images: ["/og.png"],
+  },
 };
 
 export const viewport: Viewport = {

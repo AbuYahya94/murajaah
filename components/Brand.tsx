@@ -1,17 +1,16 @@
 import Link from "next/link";
+import { Wordmark } from "./Wordmark";
 
-/**
- * Header wordmark. A logo is coming separately: put it in the `.brand-logo`
- * slot (an <svg> or <img>, about 32 px); the slot is hidden while empty, and
- * the wordmark stays beside it.
- */
+/** The name with U+02BF (ayn), written as an escape: the UI font has no glyph for it, so it is used only where it is not rendered. */
+const NAME = "Mur\u0101ja\u02BFah";
+
+/** Header brand: the Arabic wordmark with the Latin name beside it (UI font). Links home. */
 export function Brand() {
   return (
-    <Link prefetch={false} href="/" className="brand">
-      <span className="brand-logo" aria-hidden="true"></span>
-      <span>Murāja‘ah</span>
-      <span className="brand-ar" lang="ar" aria-hidden="true">
-        مراجعة
+    <Link prefetch={false} href="/" className="brand" aria-label={NAME}>
+      <Wordmark className="brand-wordmark" />
+      <span className="brand-latin" aria-hidden="true">
+        Murāja‘ah
       </span>
     </Link>
   );

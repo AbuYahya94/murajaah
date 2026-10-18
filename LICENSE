@@ -35,3 +35,18 @@ and their respective owners, under their own terms:
 
 This repository contains no Qur'anic text, translation text, audio or font
 files. Test fixtures are synthetic.
+
+---------------------------------------------------------------------------
+Brand artwork
+
+The Muraja'ah wordmark and icons (public/brand/*, app/icon.svg,
+app/apple-icon.png, app/favicon.ico, components/Wordmark.tsx) are glyph
+outlines converted from the Amiri font (Bold), with an added gold dot. They
+embed no font data. Amiri is Copyright 2010-2022 The Amiri Project Authors
+(https://github.com/aliftype/amiri) and is licensed under the SIL Open Font
+License, Version 1.1: see licenses/Amiri-OFL.txt. The OFL permits converting
+glyphs into logo artwork; it restricts selling the font itself and reusing
+its Reserved Font Names for modified fonts, neither of which applies here.
+
+public/og.png combines that wordmark with a screenshot of this app; the
+Qur'anic text in the screenshot is from the Quran Foundation API (see above).

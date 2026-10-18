@@ -40,6 +40,7 @@ QF_ENV=prelive            # or production, once approved
 | `pnpm test` | 115 unit tests (Vitest): exact comparison, API client incl. shared throttling cooldown, age-limited cache with sweep, audio controller, review list, privacy-policy and report checks, glyph coverage; synthetic fixtures, no network |
 | `pnpm e2e` | Builds and runs the production app in pre-live mode against a local stand-in gateway, then drives it in headless Chrome (33 checks, including a fail-closed outage and browser copies aged past the limit) |
 | `pnpm screenshots [url] [dir]` | Phone, desktop and 200% zoom screenshots, light and dark, with Arabic font and ink-clipping checks |
+| `pnpm brand [url]` | Rebuilds the icon PNGs, favicon sources and the 1200×630 share image (wordmark plus a real screenshot of 2:48/2:123) from `public/brand` and a running app |
 | `pnpm measure` | Upstream requests, bytes and timings for a scripted session, written to `docs/measurements.json` |
 
 `pnpm e2e`, `screenshots` and `measure` need Google Chrome. Set `CHROME_PATH` if it is not at the macOS default location.
@@ -73,6 +74,10 @@ scripts/             screenshots + typesetting checks, measurements
 ## Privacy
 
 No accounts, cookies, analytics or tracking. The review list and preferences live in your browser's localStorage. Verse references do reach this site's server in page addresses and in the review page's requests (for example `/api/verses?keys=2:48`), so they can appear in server logs. See `/privacy` and `/terms` in the app. Next.js telemetry is disabled in the package scripts.
+
+## Brand
+
+The wordmark is مراجعة in Amiri Bold, converted to outlines, with a gold nuqṭa; the small icon is the jīm with its gold dot. The sources are in `public/brand/`. Amiri is under the SIL Open Font License 1.1 (`licenses/Amiri-OFL.txt`). Set `NEXT_PUBLIC_SITE_URL` on deploy so share previews use absolute URLs.
 
 ## License and content
 

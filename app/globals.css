@@ -31,6 +31,8 @@
   --add-bg: #dcf2e3;
   --add-line: #2b7a4b;
   --vow-line: #8a4fbf;
+  --wm-ink: #1b3152;
+  --wm-gold: #a27e43;
   --radius: 12px;
   --radius-sm: 8px;
   --shadow: 0 1px 2px rgb(11 31 58 / 6%), 0 4px 16px rgb(11 31 58 / 5%);
@@ -65,6 +67,8 @@
     --add-bg: #173a27;
     --add-line: #74d39a;
     --vow-line: #cf9ef5;
+    --wm-ink: #eee8dc;
+    --wm-gold: #d3b47c;
   }
 }
 :root[data-theme="dark"] {
@@ -89,6 +93,8 @@
   --add-bg: #173a27;
   --add-line: #74d39a;
   --vow-line: #cf9ef5;
+  --wm-ink: #eee8dc;
+  --wm-gold: #d3b47c;
 }
 
 *,
@@ -186,31 +192,28 @@ button {
   gap: 1rem;
   height: 3.75rem;
 }
-.brand-logo:empty {
-  display: none;
-}
-.brand-logo {
-  display: inline-flex;
-  width: 2rem;
-  height: 2rem;
-  align-self: center;
-}
 .brand {
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.6rem;
+  align-items: center;
+  gap: 0.7rem;
   color: var(--text);
   text-decoration: none;
-  font-weight: 600;
-  font-size: 1.125rem;
-  letter-spacing: -0.01em;
+  border-radius: var(--radius-sm);
+  padding: 0.2rem 0.25rem;
 }
-.brand-ar {
-  font-family: var(--font-quran);
-  font-size: 1.35rem;
-  color: var(--muted);
-  font-weight: 400;
-  line-height: 2;
+.brand-wordmark {
+  height: 2.35rem;
+  width: auto;
+  display: block;
+}
+.brand-latin {
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  padding-left: 0.7rem;
+  border-left: 1px solid var(--border);
+  line-height: 1.2;
 }
 .nav {
   margin-left: auto;
@@ -755,8 +758,12 @@ a.verse-key:hover {
     display: block;
     font-size: 1rem;
   }
-  .brand-ar {
-    display: none;
+  .brand-wordmark {
+    height: 2rem;
+  }
+  .brand-latin {
+    font-size: 0.95rem;
+    padding-left: 0.55rem;
   }
 }
 
