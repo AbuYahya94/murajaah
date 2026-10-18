@@ -177,6 +177,7 @@ Fixed after reviews of the brand and reflection work (each with a test that fail
 - **Find in tafsir.** Matching now keeps lexical letters distinct (hamza, tāʾ marbūṭa), so مَاء no longer matches ما.
 - **Notes.** "Delete my data", in any tab, clears the visible draft and discards pending saves. When the browser refuses storage, the note says "Not saved".
 - **Find-in-tafsir links.** Their accessible names now include the Arabic word.
+- **After the next review.** Punctuation now splits words, so a word next to "،" is still found. Search terms are de-duplicated with the matcher's own strict key. Delete my data always signals other tabs (a tombstone key plus a BroadcastChannel message), so a note held only in memory cannot survive it. A memory-only note keeps saying "Not saved" after you navigate away and back.
 
 Still open, by design or until deployment:
 - **Discovery scope.** Look-alike discovery is same-surah and whole-āyah only. Cross-surah look-alikes and short embedded phrases are not found.
@@ -195,7 +196,7 @@ Still open, by design or until deployment:
 
 ## Testing
 
-- **Unit.** 135 Vitest tests:
+- **Unit.** 141 Vitest tests:
   - the comparison: exact positions on the 2:48/2:123 shape, symmetry, vowel-only, presentational marks, a single move, additions against substitutions, moved with vowels, folded letter differences;
   - the API client: retries, `Retry-After` within and beyond the cap, token-endpoint retries, the shared cooldown, single-flight token, 401 recovery;
   - the content cache: fresh, stale, expired, shared refresh, failed refresh up to the limit, purge on read and on a timer, LRU;
@@ -205,7 +206,7 @@ Still open, by design or until deployment:
   - tafsir parsing (sanitized, verbatim) and find-in-tafsir matching (normalized exact match, dagger-alif spelling, no prefix matching), pair notes and their storage;
   - the review list: pairs and defensive parsing;
   - config and glyph coverage.
-- **End-to-end.** `pnpm e2e`: 41 of 41 checks pass. The production build runs in pre-live mode against a local stand-in gateway, which enforces QF's token and header contract and forwards to the public API for real data. It covers:
+- **End-to-end.** `pnpm e2e`: 43 of 43 checks pass. The production build runs in pre-live mode against a local stand-in gateway, which enforces QF's token and header contract and forwards to the public API for real data. It covers:
   - the token on first request, the basmala, the Similar chip, the exact marks on live data (2:48/2:123, and 2:153/2:257 moved with vowels), and Swap symmetry;
   - keyboard review toggle and persistence;
   - saving a pair and word-by-word reveal;
