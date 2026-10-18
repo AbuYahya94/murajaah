@@ -332,8 +332,8 @@ svg.icon {
   overflow-wrap: normal;
   font-feature-settings: normal;
 }
-.ayah .w {
-  border-radius: 6px;
+.ayah-tail {
+  white-space: nowrap;
 }
 .ayah mark {
   background: var(--mark-bg);
