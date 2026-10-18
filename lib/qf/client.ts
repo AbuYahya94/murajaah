@@ -3,11 +3,14 @@ import { resolveConfig, type QfConfig } from "./config.ts";
 export class QfError extends Error {
   readonly status: number | null;
   readonly path: string;
-  constructor(message: string, status: number | null, path: string) {
+  /** Set when the API asked us to wait longer than we are willing to block a request. */
+  readonly retryAfterMs: number | null;
+  constructor(message: string, status: number | null, path: string, retryAfterMs: number | null = null) {
     super(message);
     this.name = "QfError";
     this.status = status;
     this.path = path;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
@@ -27,7 +30,12 @@ export interface QfClientOptions {
 }
 
 const RETRYABLE = new Set([408, 425, 429, 500, 502, 503, 504]);
-const MAX_RETRY_AFTER_MS = 30_000;
+/**
+ * The longest Retry-After we will wait inside a request. A longer one is not
+ * cut short (that would just be rejected again): the request fails at once
+ * with QfError.retryAfterMs so the UI can say how long to wait.
+ */
+export const MAX_RETRY_AFTER_MS = 10_000;
 
 /**
  * Small typed client for the Quran Foundation Content API (and the public v4
@@ -95,7 +103,7 @@ export class QfClient {
         // Typed errors and framework control-flow errors (they carry a digest) pass through untouched.
         if (err instanceof QfError || (err && typeof err === "object" && "digest" in err)) throw err;
         if (attempt >= this.maxRetries) throw new QfError(`Network error for ${path}: ${(err as Error).message}`, null, path);
-        await this.backoff(attempt, null);
+        await this.backoff(attempt, null, path);
         continue;
       }
 
@@ -107,22 +115,29 @@ export class QfClient {
         continue;
       }
       if (RETRYABLE.has(res.status) && attempt < this.maxRetries) {
-        await this.backoff(attempt, res.headers.get("retry-after"));
+        await this.backoff(attempt, res.headers.get("retry-after"), path, res.status);
         continue;
       }
-      throw new QfError(`Quran API ${res.status} for ${path}`, res.status, path);
+      throw new QfError(`Quran API ${res.status} for ${path}`, res.status, path, this.retryAfter(res.headers.get("retry-after")));
     }
   }
 
-  private async backoff(attempt: number, retryAfter: string | null) {
-    this.stats.retries++;
-    let ms = Math.min(8_000, 400 * 2 ** attempt) * (0.5 + this.random() / 2);
-    if (retryAfter) {
-      const secs = Number(retryAfter);
-      const fromHeader = Number.isFinite(secs) ? secs * 1000 : Date.parse(retryAfter) - this.now();
-      if (Number.isFinite(fromHeader) && fromHeader > 0) ms = Math.min(MAX_RETRY_AFTER_MS, fromHeader);
+  /** Retry-After (seconds or HTTP date) in ms, or null. */
+  private retryAfter(header: string | null): number | null {
+    if (!header) return null;
+    const secs = Number(header);
+    const ms = Number.isFinite(secs) ? secs * 1000 : Date.parse(header) - this.now();
+    return Number.isFinite(ms) && ms > 0 ? ms : null;
+  }
+
+  /** Wait before a retry: Retry-After exactly when given (up to the cap), else exponential backoff with jitter. */
+  private async backoff(attempt: number, retryAfter: string | null, path = "", status: number | null = null) {
+    const asked = this.retryAfter(retryAfter);
+    if (asked !== null && asked > MAX_RETRY_AFTER_MS) {
+      throw new QfError(`Quran API asked to wait ${Math.ceil(asked / 1000)} s for ${path}`, status, path, asked);
     }
-    await this.sleep(ms);
+    this.stats.retries++;
+    await this.sleep(asked ?? Math.min(8_000, 400 * 2 ** attempt) * (0.5 + this.random() / 2));
   }
 
   private async getToken(): Promise<string> {
@@ -133,23 +148,41 @@ export class QfClient {
     return this.tokenInFlight;
   }
 
+  /** client_credentials token, with the same retry policy as content calls (network errors, 429, 5xx, Retry-After). */
   private async fetchToken(): Promise<string> {
     const { authBase, clientId, clientSecret } = this.config;
-    this.stats.tokenRequests++;
-    const res = await this.fetchImpl(`${authBase}/oauth2/token`, {
-      method: "POST",
-      headers: {
-        authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`,
-        "content-type": "application/x-www-form-urlencoded",
-        accept: "application/json",
-      },
-      body: "grant_type=client_credentials&scope=content",
-      signal: AbortSignal.timeout(this.timeoutMs),
-    });
-    if (!res.ok) throw new QfError(`OAuth2 token request failed (${res.status})`, res.status, "/oauth2/token");
-    const body = (await res.json()) as { access_token: string; expires_in?: number };
-    this.token = { value: body.access_token, expiresAt: this.now() + (body.expires_in ?? 3600) * 1000 };
-    return body.access_token;
+    const path = "/oauth2/token";
+    for (let attempt = 0; ; attempt++) {
+      let res: Response;
+      try {
+        this.stats.tokenRequests++;
+        res = await this.fetchImpl(`${authBase}${path}`, {
+          method: "POST",
+          headers: {
+            authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`,
+            "content-type": "application/x-www-form-urlencoded",
+            accept: "application/json",
+          },
+          body: "grant_type=client_credentials&scope=content",
+          signal: AbortSignal.timeout(this.timeoutMs),
+        });
+      } catch (err) {
+        if (err instanceof QfError || (err && typeof err === "object" && "digest" in err)) throw err;
+        if (attempt >= this.maxRetries) throw new QfError(`Network error for ${path}: ${(err as Error).message}`, null, path);
+        await this.backoff(attempt, null, path);
+        continue;
+      }
+      if (res.ok) {
+        const body = (await res.json()) as { access_token: string; expires_in?: number };
+        this.token = { value: body.access_token, expiresAt: this.now() + (body.expires_in ?? 3600) * 1000 };
+        return body.access_token;
+      }
+      if (RETRYABLE.has(res.status) && attempt < this.maxRetries) {
+        await this.backoff(attempt, res.headers.get("retry-after"), path, res.status);
+        continue;
+      }
+      throw new QfError(`OAuth2 token request failed (${res.status})`, res.status, path, this.retryAfter(res.headers.get("retry-after")));
+    }
   }
 
   private async withSlot<T>(fn: () => Promise<T>): Promise<T> {

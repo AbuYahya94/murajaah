@@ -60,6 +60,22 @@ describe("QfClient (public endpoint)", () => {
     expect(sleeps).toEqual([2000]);
   });
 
+  it("waits the full Retry-After when it is within the cap", async () => {
+    let n = 0;
+    const { client, sleeps } = setup(PUBLIC, () => (++n === 1 ? json({}, 503, { "retry-after": "9" }) : json({ ok: 1 })));
+    await client.get("/x");
+    expect(sleeps).toEqual([9000]);
+  });
+
+  it("does not cut a long Retry-After short: fails at once and reports the wait", async () => {
+    const { client, calls, sleeps } = setup(PUBLIC, () => json({}, 429, { "retry-after": "300" }));
+    const err = (await client.get("/x").catch((e: unknown) => e)) as QfError;
+    expect(err).toBeInstanceOf(QfError);
+    expect(err.retryAfterMs).toBe(300_000);
+    expect(calls).toHaveLength(1);
+    expect(sleeps).toEqual([]);
+  });
+
   it("gives up after maxRetries with a typed error", async () => {
     const { client, calls } = setup(PUBLIC, () => json({}, 429));
     const err = (await client.get("/x").catch((e: unknown) => e)) as QfError;
@@ -140,6 +156,21 @@ describe("QfClient (client credentials)", () => {
   it("refreshes once on 401 and retries", async () => {
     const { client } = setup(PRELIVE, responder(["expired", "t2"]));
     expect(await client.get("/a")).toMatchObject({ token: "t2" });
+  });
+
+  it("retries the token endpoint on 429 and 503, honoring Retry-After", async () => {
+    let n = 0;
+    const { client, sleeps } = setup(PRELIVE, (url, init) => {
+      if (url.endsWith("/oauth2/token")) {
+        n++;
+        if (n === 1) return json({}, 429, { "retry-after": "2" });
+        if (n === 2) return json({}, 503);
+        return json({ access_token: "t3", expires_in: 3600 });
+      }
+      return json({ token: (init?.headers as Record<string, string>)["x-auth-token"] });
+    });
+    expect(await client.get("/a")).toEqual({ token: "t3" });
+    expect(sleeps).toEqual([2000, 800]);
   });
 
   it("surfaces a failed token request", async () => {

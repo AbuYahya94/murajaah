@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveKey } from "@/lib/data";
-import { QfError } from "@/lib/qf/client";
+import { apiError } from "@/lib/api-error";
 import { verseBundle } from "@/lib/verses";
 
 const MAX_KEYS = 30;
@@ -30,7 +30,6 @@ export async function GET(req: NextRequest) {
       { headers: { "Cache-Control": "public, max-age=3600, s-maxage=3600" } },
     );
   } catch (err) {
-    const status = err instanceof QfError && err.status === 429 ? 503 : 502;
-    return NextResponse.json({ error: "The Quran API could not be reached. Please try again shortly." }, { status, headers: { "Cache-Control": "no-store" } });
+    return apiError(err);
   }
 }

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveKey } from "@/lib/data";
 import { audioFor } from "@/lib/verses";
+import { apiError } from "@/lib/api-error";
 
 /**
  * GET /api/audio?key=2:48 -> { key, url }
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
     const url = await audioFor(r.chapter, r.verse);
     if (!url) return NextResponse.json({ error: "No recitation for this āyah" }, { status: 404 });
     return NextResponse.json({ key: r.key, url }, { headers: { "Cache-Control": "public, max-age=3600, s-maxage=3600" } });
-  } catch {
-    return NextResponse.json({ error: "The Quran API could not be reached." }, { status: 502, headers: { "Cache-Control": "no-store" } });
+  } catch (err) {
+    return apiError(err);
   }
 }
