@@ -1,19 +1,17 @@
 /**
- * Builds the icon PNGs and the share image from the brand SVGs in
- * public/brand (concept 3) and a real screenshot of the running app.
+ * Builds the icon PNGs and the brand-only share image from the brand SVGs
+ * in public/brand (concept 3). No app screenshot and no Qur'anic text.
  *
- *   pnpm build && pnpm start -p 3100 &
- *   node scripts/make-brand-assets.mjs [baseUrl]
+ *   node scripts/make-brand-assets.mjs
  *
  * Writes: app/apple-icon.png (180), public/brand/icon-192.png,
  * public/brand/icon-512.png, public/brand/icon-{16,32,48}.png (for the .ico),
- * public/og.png (1200x630). No generated imagery: the share image is the
- * wordmark plus a screenshot crop of the 2:48 / 2:123 comparison.
+ * public/og.png (1200x630): the wordmark, name, tagline and an abstract diff
+ * motif drawn with plain shapes (no letters).
  */
 import { readFileSync } from "node:fs";
 import puppeteer from "puppeteer-core";
 
-const base = process.argv[2] ?? "http://localhost:3100";
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
 
@@ -31,39 +29,43 @@ await renderSvg("public/brand/app-icon-180.svg", 180, "app/apple-icon.png");
 await renderSvg("public/brand/app-icon-180.svg", 192, "public/brand/icon-192.png");
 await renderSvg("public/brand/app-icon-180.svg", 512, "public/brand/icon-512.png");
 
-// Real screenshot crop: the clause-by-clause comparison of 2:48 and 2:123.
-const shot = await browser.newPage();
-await shot.setViewport({ width: 680, height: 1200, deviceScaleFactor: 2 }); // clause rows stack below 720 px
-await shot.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
-await shot.goto(`${base}/compare/2:48/2:123`, { waitUntil: "load" });
-await shot.evaluate(() => document.fonts.ready);
-await new Promise((r) => setTimeout(r, 500));
-const crop = await (await shot.$(".clauses")).screenshot({ encoding: "base64" });
-await shot.close();
-
+// Brand-only share image. It must contain NO Qur'anic text: QF content may not
+// be stored beyond the age limit, and a committed image would store it
+// forever. The right side is an abstract "diff" motif: two rows of soft
+// word-shaped bars, two dashed boxes that swap places, one underlined change.
 const wordmark = readFileSync("public/brand/wordmark-light.svg", "utf8");
+const bar = (w, cls = "") => `<span class="bar ${cls}" style="width:${w}px"></span>`;
+const rowA = [bar(70), bar(46), bar(58, "moved"), bar(40), bar(64, "changed"), bar(52, "moved"), bar(36), bar(60)].join("");
+const rowB = [bar(70), bar(46), bar(52, "moved"), bar(40), bar(44, "changed"), bar(58, "moved"), bar(36), bar(60)].join("");
 const og = await browser.newPage();
 await og.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
 await og.setContent(`<!doctype html><html><head><style>
   body{margin:0;width:1200px;height:630px;background:#faf8f3;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#1b3152;overflow:hidden;position:relative}
-  .left{position:absolute;left:64px;top:70px;width:430px}
+  .left{position:absolute;left:64px;top:70px;width:440px}
   .wm svg{width:300px;height:auto;display:block}
   .latin{font-size:30px;font-weight:600;margin-top:18px;letter-spacing:-0.01em}
   .tag{font-size:40px;line-height:1.15;font-weight:600;margin-top:36px;letter-spacing:-0.02em}
   .sub{font-size:20px;line-height:1.45;color:#4b5868;margin-top:18px}
   .foot{position:absolute;left:64px;bottom:44px;font-size:16px;color:#6b7684}
-  .shot{position:absolute;right:56px;top:50%;transform:translateY(-50%);width:560px;border-radius:16px;overflow:hidden;box-shadow:0 18px 48px rgb(27 49 82 / 18%);border:1px solid #e3ded3;background:#fff}
-  .shot img{width:100%;display:block}
   .gold{display:inline-block;width:10px;height:10px;border-radius:50%;background:#a27e43;margin-right:10px;vertical-align:middle}
+  .card{position:absolute;right:64px;top:50%;transform:translateY(-50%);width:540px;background:#fff;border:1px solid #e3ded3;border-radius:18px;box-shadow:0 18px 48px rgb(27 49 82 / 14%);padding:34px 36px;display:grid;gap:30px}
+  .lbl{font-size:13px;font-weight:600;letter-spacing:.08em;color:#8a93a1;text-transform:uppercase;margin-bottom:12px}
+  .row{display:flex;flex-direction:row-reverse;flex-wrap:wrap;gap:12px 10px}
+  .bar{display:inline-block;height:22px;border-radius:7px;background:#e7e2d8}
+  .moved{background:#dff3f0;outline:2px dashed #0d7a70;outline-offset:-2px}
+  .changed{background:#fcefc9;box-shadow:inset 0 -3px 0 #b26b00}
 </style></head><body>
   <div class="left">
     <div class="wm">${wordmark}</div>
     <div class="latin">Murāja‘ah</div>
     <div class="tag">Keep look-alike āyāt apart.</div>
-    <div class="sub">Two āyāt side by side, every differing word marked, and a private list to rehearse from memory.</div>
+    <div class="sub">Two āyāt side by side, every differing word marked, the tafsir of both, and a private note to rehearse from memory.</div>
   </div>
   <div class="foot"><span class="gold"></span>Built on Quran Foundation APIs · An Inheriting Islam project</div>
-  <div class="shot"><img src="data:image/png;base64,${crop}"></div>
+  <div class="card" aria-hidden="true">
+    <div><div class="lbl">First āyah</div><div class="row">${rowA}</div></div>
+    <div><div class="lbl">Second āyah</div><div class="row">${rowB}</div></div>
+  </div>
 </body></html>`);
 await og.evaluate(() => document.fonts.ready);
 await og.screenshot({ path: "public/og.png" });

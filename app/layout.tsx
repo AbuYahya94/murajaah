@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     siteName: "Murāja‘ah",
     title: "Murāja‘ah · Keep look-alike āyāt apart",
     description: DESCRIPTION,
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "The Murāja‘ah wordmark beside a real comparison of 2:48 and 2:123 with the swapped and differing words marked." }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "The Murāja‘ah wordmark beside an abstract diagram of two āyāt: soft word shapes, two that swap places and one that changes." }],
   },
   twitter: {
     card: "summary_large_image",

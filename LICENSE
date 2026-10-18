@@ -48,5 +48,7 @@ License, Version 1.1: see licenses/Amiri-OFL.txt. The OFL permits converting
 glyphs into logo artwork; it restricts selling the font itself and reusing
 its Reserved Font Names for modified fonts, neither of which applies here.
 
-public/og.png combines that wordmark with a screenshot of this app; the
-Qur'anic text in the screenshot is from the Quran Foundation API (see above).
+public/og.png is brand-only: the wordmark, the name, a tagline and an abstract
+diagram drawn with plain shapes. No committed file contains Qur'anic text;
+screenshots of the app are generated locally and kept out of git
+(test/assets.test.ts enforces this).

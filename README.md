@@ -11,7 +11,9 @@ The demo is scoped to surahs 1–2, the dataset of QF's pre-live environment. Re
 
 An [Inheriting Islam](https://inheritingislam.com) project · Built by Hamza Abdul-Tawwaab. Not an official Quran.com or Quran Foundation product.
 
-![Comparison of 2:48 and 2:123](docs/screenshots/compare-2-48-2-123-desktop-light.png)
+![Murāja‘ah: the مراجعة wordmark beside an abstract diagram of two āyāt with words that moved and one that changed](public/og.png)
+
+Screenshots of the app show Qur'anic text from the API, which QF's terms do not allow to be stored beyond a week, so none are committed. Generate them locally with `pnpm screenshots` (they go to the git-ignored `docs/screenshots/`).
 
 ## Run it
 
@@ -41,7 +43,7 @@ QF_ENV=prelive            # or production, once approved
 | `pnpm test` | 126 unit tests (Vitest): exact comparison, API client incl. shared throttling cooldown, age-limited cache with sweep, audio controller, review list, privacy-policy and report checks, glyph coverage; synthetic fixtures, no network |
 | `pnpm e2e` | Builds and runs the production app in pre-live mode against a local stand-in gateway, then drives it in headless Chrome (38 checks, including a fail-closed outage and browser copies aged past the limit) |
 | `pnpm screenshots [url] [dir]` | Phone, desktop and 200% zoom screenshots, light and dark, with Arabic font and ink-clipping checks |
-| `pnpm brand [url]` | Rebuilds the icon PNGs, favicon sources and the 1200×630 share image (wordmark plus a real screenshot of 2:48/2:123) from `public/brand` and a running app |
+| `pnpm brand` | Rebuilds the icon PNGs, favicon sources and the brand-only 1200×630 share image (wordmark and an abstract diff motif; no Qur'anic text) from `public/brand` |
 | `pnpm measure` | Upstream requests, bytes and timings for a scripted session, written to `docs/measurements.json` |
 
 `pnpm e2e`, `screenshots` and `measure` need Google Chrome. Set `CHROME_PATH` if it is not at the macOS default location.

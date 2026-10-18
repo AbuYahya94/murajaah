@@ -23,5 +23,5 @@ In the page's words, Labs is "where the Quran.com team builds and tests new idea
 
 - Create the Developer Console app and run against pre-live with real credentials (`pnpm e2e` with real `QF_*` env vars). See `docs/API-NOTES.md`.
 - Deploy somewhere public. Production content access is needed before offering surahs beyond 1–2.
-- Attach 2–3 screenshots from `docs/screenshots/` (compare page, phone and desktop).
+- Generate 2–3 screenshots locally with `pnpm screenshots` (compare page, phone and desktop) and attach them to the submission. They are not committed, because they show API Qur'an text.
 - Keep the wording textual: no claims of uniqueness or scholarly review that has not happened.
