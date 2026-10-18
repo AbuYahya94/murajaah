@@ -1239,3 +1239,21 @@ mark.d-moved.also-changed {
 html[data-content-expired="true"] main {
   visibility: hidden;
 }
+
+/* Narrow phones: the brand needs the room; nav keeps icons, labels stay for screen readers. */
+@media (max-width: 440px) {
+  .site-header .wrap {
+    gap: 0.5rem;
+  }
+  .nav a {
+    padding: 0.45rem 0.6rem;
+  }
+  .nav .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}

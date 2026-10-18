@@ -298,12 +298,14 @@ try {
 
   // 9. Offline notice
   await page.goto(APP + "/review", { waitUntil: "load" });
+  const errorsBeforeOffline = consoleErrors.length;
   await page.setOfflineMode(true);
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
   await sleep(200);
   const offline = await page.$eval(".offline", (e) => e.textContent).catch(() => null);
   check("offline notice appears", !!offline);
   await page.setOfflineMode(false);
+  consoleErrors = consoleErrors.slice(0, errorsBeforeOffline); // failed loads while offline are expected
 
   // Delete my data clears the list.
   await page.goto(APP + "/privacy", { waitUntil: "load" });

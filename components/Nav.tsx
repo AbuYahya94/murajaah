@@ -14,11 +14,11 @@ export function Nav() {
     <nav className="nav" aria-label="Main">
       <Link prefetch={false} href="/surah/2" aria-current={current("/surah")}>
         <Icon name="book" />
-        <span>Read</span>
+        <span className="nav-label">Read</span>
       </Link>
       <Link prefetch={false} href="/review" aria-current={current("/review")}>
         <Icon name="bookmark" />
-        <span>
+        <span className="nav-label">
           Review<span className="label-long"> again</span>
         </span>
         {due > 0 && (

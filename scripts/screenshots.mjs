@@ -101,7 +101,8 @@ for (const [name, path] of pages.filter(([n]) => !only || only.includes(n))) {
           }
           const fontOk = document.fonts.check('32px "UthmanicHafs"');
           const loaded = [...document.fonts].filter((f) => f.family.includes("UthmanicHafs")).map((f) => f.status);
-          const overflowX = document.documentElement.scrollWidth > window.innerWidth + 1;
+          // Compare with the VISUAL viewport: on mobile emulation innerWidth grows with the overflow it should reveal.
+          const overflowX = document.documentElement.scrollWidth > (window.visualViewport?.width ?? window.innerWidth) + 1;
           return { quranRuns, problems, fontOk, loaded, overflowX };
         },
         ASC,
