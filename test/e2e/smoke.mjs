@@ -17,6 +17,7 @@ import { mkdtempSync, openSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
+import { startGroup } from "./proc.mjs";
 import { startStandIn } from "./standin-gateway.mjs";
 
 const GW = 9401;
@@ -64,6 +65,7 @@ async function startApp(extraEnv = {}) {
   // Own process group, so stopping it also stops the server's children.
   const log = openSync(process.env.E2E_SERVER_LOG ?? "/dev/null", "a");
   const all = { ...env, ...extraEnv };
+  const persistDir = CF ? mkdtempSync(path.join(tmpdir(), "murajaah-kv-")) : null;
   const args = CF
     ? [
         "exec",
@@ -73,19 +75,14 @@ async function startApp(extraEnv = {}) {
         String(PORT),
         "--ip",
         "127.0.0.1",
-        // A fresh local KV per start, like a fresh deployment.
+        // A fresh local KV per start, like a fresh deployment (deleted on stop).
         "--persist-to",
-        mkdtempSync(path.join(tmpdir(), "murajaah-kv-")),
+        persistDir,
         ...["QF_CLIENT_ID", "QF_ENV", "QF_CONTENT_BASE", "QF_AUTH_BASE", "QF_CONTENT_MAX_AGE_MS"].filter((k) => all[k]).flatMap((k) => ["--var", `${k}:${all[k]}`]),
       ]
     : ["exec", "next", "start", "-p", String(PORT)];
   // The secret reaches wrangler dev through the process environment (wrangler.jsonc "secrets.required").
-  const proc = spawn("pnpm", args, { env: all, stdio: ["ignore", log, log], detached: true });
-  proc.stop = () => {
-    try {
-      process.kill(-proc.pid, "SIGTERM");
-    } catch {}
-  };
+  const proc = startGroup("pnpm", args, { env: all, stdio: ["ignore", log, log] }, persistDir);
   for (let i = 0; i < (CF ? 240 : 80); i++) {
     try {
       if ((await fetch(APP + "/privacy")).ok) return proc;
@@ -276,7 +273,7 @@ try {
 
   // 8. API down with nothing cached: fail closed with a friendly error, then retry.
   const errorsBefore = consoleErrors.length;
-  app.stop();
+  await app.stop();
   for (let i = 0; i < 40; i++) {
     try {
       await fetch(APP + "/privacy");
@@ -305,7 +302,7 @@ try {
   // must all stop showing it.
   const LIMIT = 12_000;
   async function restart(extra) {
-    app.stop();
+    await app.stop();
     for (let i = 0; i < 40; i++) {
       try {
         await fetch(APP + "/privacy");
@@ -438,7 +435,7 @@ try {
   check("smoke run completed", false, e.message);
 } finally {
   await browser.close();
-  app.stop();
+  await app.stop();
   gateway.close();
 }
 console.log(results.join("\n"));

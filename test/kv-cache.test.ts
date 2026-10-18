@@ -124,3 +124,47 @@ describe("shared throttling cooldown through KV", () => {
     expect(urls).toHaveLength(2);
   });
 });
+
+describe("review 10", () => {
+  it("callers that join a pending fetch get the same, true acquisition time", async () => {
+    // A clock that moves on every reading, so any second reading shows up.
+    let tick = 0;
+    const now = () => ++tick * 1000;
+    const kv = new FakeKV(now);
+    const inflight = new Map<string, Promise<unknown>>();
+    const make = () => new KvContentCache({ kv, refreshAfterMs: DAY, maxAgeMs: 6 * DAY, now, inflight });
+    let release!: (v: string) => void;
+    const slow = () => new Promise<string>((r) => (release = r));
+    const first = make().getEntry("k", slow); // one isolate, two request-scoped instances
+    const second = make().getEntry("k", slow);
+    await new Promise((r) => setTimeout(r, 0));
+    release("v");
+    const [a, b] = await Promise.all([first, second]);
+    expect(a.value).toBe("v");
+    expect(b).toEqual(a); // same acquisition time for every caller of one fetch
+  });
+
+  it("the shared cooldown never shortens a deadline it can see", async () => {
+    const now = 0;
+    const kv = new FakeKV(() => now);
+    const c = new KvCooldown(kv, "qf:cooldown-until", () => now);
+    await c.set(300_000);
+    await c.set(30_000);
+    expect(await c.get()).toBe(300_000);
+  });
+
+  it("the cooldown write is finished before a throttled request throws", async () => {
+    let written = false;
+    const client = new QfClient({
+      config: { mode: "public", contentBase: "https://api.example/v4" },
+      sleep: async () => {},
+      sharedCooldown: () => ({
+        get: async () => 0,
+        set: () => new Promise<void>((r) => setTimeout(() => ((written = true), r()), 20)),
+      }),
+      fetch: async () => new Response("{}", { status: 429, headers: { "retry-after": "300" } }),
+    });
+    await client.get("/x").catch(() => {});
+    expect(written).toBe(true);
+  });
+});

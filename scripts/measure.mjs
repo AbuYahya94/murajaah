@@ -71,9 +71,10 @@ function run(cmd, args) {
     p.on("exit", (code) => (code === 0 ? resolve(out) : reject(new Error(`${cmd} ${args.join(" ")} failed\n${out}`))));
   });
 }
+let persistDir = null; // local KV holds API content: deleted after the run
 async function startServer() {
   const args = CF
-    ? ["exec", "wrangler", "dev", "--port", String(APP_PORT), "--ip", "127.0.0.1", "--persist-to", mkdtempSync(path.join(tmpdir(), "murajaah-measure-")), "--var", `QF_CONTENT_BASE:${env.QF_CONTENT_BASE}`]
+    ? ["exec", "wrangler", "dev", "--port", String(APP_PORT), "--ip", "127.0.0.1", "--persist-to", (persistDir = mkdtempSync(path.join(tmpdir(), "murajaah-measure-"))), "--var", `QF_CONTENT_BASE:${env.QF_CONTENT_BASE}`]
     : ["exec", "next", "start", "-p", String(APP_PORT)];
   const p = spawn("pnpm", args, { env, stdio: "ignore", detached: true });
   for (let i = 0; i < 240; i++) {
@@ -197,6 +198,8 @@ const ctx2 = await browser.createBrowserContext();
 result.newVisitor = await session(ctx2, "new visitor: warm server cache, empty browser cache");
 await browser.close();
 process.kill(-server.pid, "SIGTERM");
+await new Promise((r) => setTimeout(r, 1500));
+if (persistDir) rmSync(persistDir, { recursive: true, force: true });
 result.naive = await naiveBaseline();
 proxy.close();
 

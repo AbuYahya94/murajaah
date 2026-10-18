@@ -125,14 +125,22 @@ export class QfClient {
     }
   }
 
-  /** Remember QF's requested wait for everyone. */
-  private noteThrottle(res: Response) {
+  /**
+   * Remember QF's requested wait for everyone. The shared (KV) write is
+   * awaited before the request goes on to retry or throw, so the Workers
+   * runtime cannot cancel it when the response ends; a failed write never
+   * fails the request (this isolate's cooldown still applies).
+   */
+  private async noteThrottle(res: Response) {
     const asked = this.retryAfter(res.headers.get("retry-after"));
     const wait = asked ?? (res.status === 429 ? DEFAULT_429_COOLDOWN_MS : null);
     if (wait !== null) {
       this.cooldownUntil = Math.max(this.cooldownUntil, this.now() + wait);
-      // Tell every other isolate; never blocks or fails the request.
-      void this.shared?.set(this.cooldownUntil).catch(() => undefined);
+      try {
+        await this.shared?.set(this.cooldownUntil);
+      } catch {
+        /* best-effort across isolates */
+      }
     }
   }
 
@@ -164,7 +172,7 @@ export class QfClient {
 
       if (res.ok) return (await res.json()) as T;
 
-      if (res.status === 429 || res.headers.has("retry-after")) this.noteThrottle(res);
+      if (res.status === 429 || res.headers.has("retry-after")) await this.noteThrottle(res);
       if (res.status === 401 && this.config.mode !== "public" && !refreshedToken) {
         refreshedToken = true;
         this.token = null;
@@ -229,7 +237,7 @@ export class QfClient {
         await this.backoff(attempt, null, path);
         continue;
       }
-      if (res.status === 429 || res.headers.has("retry-after")) this.noteThrottle(res);
+      if (res.status === 429 || res.headers.has("retry-after")) await this.noteThrottle(res);
       if (res.ok) {
         const body = (await res.json()) as { access_token: string; expires_in?: number };
         this.token = { value: body.access_token, expiresAt: this.now() + (body.expires_in ?? 3600) * 1000 };

@@ -12,6 +12,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
+import { startGroup } from "./proc.mjs";
 
 if (!process.env.QF_CLIENT_SECRET) {
   console.error("QF_CLIENT_SECRET is not set (read it from the Keychain into the environment; see the header).");
@@ -33,12 +34,9 @@ if (!process.argv.includes("--no-build")) {
   rmSync(".next", { recursive: true, force: true });
   await new Promise((res, rej) => spawn("pnpm", ["exec", "opennextjs-cloudflare", "build"], { env, stdio: ["ignore", "ignore", "inherit"] }).on("exit", (c) => (c === 0 ? res() : rej(new Error("build failed")))));
 }
-const server = spawn("pnpm", ["exec", "wrangler", "dev", "--port", String(PORT), "--ip", "127.0.0.1", "--persist-to", mkdtempSync(path.join(tmpdir(), "murajaah-real-"))], { env, stdio: "ignore", detached: true });
-const stop = () => {
-  try {
-    process.kill(-server.pid, "SIGTERM");
-  } catch {}
-};
+// Local KV holds real API content: it lives in a temp dir that is deleted when the run ends.
+const persistDir = mkdtempSync(path.join(tmpdir(), "murajaah-real-"));
+const server = startGroup("pnpm", ["exec", "wrangler", "dev", "--port", String(PORT), "--ip", "127.0.0.1", "--persist-to", persistDir], { env, stdio: "ignore" }, persistDir);
 for (let i = 0; i < 240; i++) {
   try {
     if ((await fetch(APP + "/privacy")).ok) break;
@@ -93,7 +91,7 @@ try {
   check("real run completed", false, e.message);
 } finally {
   await browser.close();
-  stop();
+  await server.stop(); // stops workerd, then deletes the local KV directory
 }
 console.log(results.join("\n"));
 console.log(failed ? `\n${failed} check(s) failed` : `\nAll ${results.length} checks passed`);

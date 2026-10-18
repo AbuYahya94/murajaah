@@ -35,6 +35,11 @@ export interface KvCacheOptions {
   inflight?: Map<string, Promise<unknown>>;
 }
 
+export interface Fetched<T> {
+  value: T;
+  fetchedAt: number;
+}
+
 interface Stored {
   v: unknown;
   t: number;
@@ -64,7 +69,7 @@ export class KvContentCache {
     return (await this.getEntry(key, load)).value;
   }
 
-  async getEntry<T>(key: string, load: () => Promise<T>): Promise<{ value: T; fetchedAt: number }> {
+  async getEntry<T>(key: string, load: () => Promise<T>): Promise<Fetched<T>> {
     let stored: Stored | null = null;
     try {
       const raw = (await this.kv.get(key, "json")) as Stored | null;
@@ -80,26 +85,27 @@ export class KvContentCache {
       }
       // At or past the limit (or from the future): never served.
     }
-    const value = await this.load(key, load);
-    return { value, fetchedAt: this.lastFetchedAt.get(key) ?? this.now() };
+    return this.load(key, load);
   }
 
-  private readonly lastFetchedAt = new Map<string, number>();
-
-  private load<T>(key: string, load: () => Promise<T>): Promise<T> {
-    let p = this.inflight.get(key) as Promise<T> | undefined;
+  /**
+   * One fetch per key per isolate. The pending promise carries the value AND
+   * its acquisition time, so every caller that joins it reports the same,
+   * true fetchedAt (not the time it happened to join).
+   */
+  private load<T>(key: string, load: () => Promise<T>): Promise<Fetched<T>> {
+    let p = this.inflight.get(key) as Promise<Fetched<T>> | undefined;
     if (!p) {
       p = (async () => {
         const value = await load();
-        const t = this.now();
-        this.lastFetchedAt.set(key, t);
+        const fetchedAt = this.now();
         const ttl = Math.max(KV_MIN_TTL_S, Math.floor(this.maxAge / 1000));
         try {
-          await this.kv.put(key, JSON.stringify({ v: value, t } satisfies Stored), { expirationTtl: ttl });
+          await this.kv.put(key, JSON.stringify({ v: value, t: fetchedAt } satisfies Stored), { expirationTtl: ttl });
         } catch {
           /* a failed write only costs a refetch next time */
         }
-        return value;
+        return { value, fetchedAt };
       })().finally(() => this.inflight.delete(key));
       this.inflight.set(key, p);
     }
@@ -109,7 +115,14 @@ export class KvContentCache {
 
 /**
  * The QF throttling cooldown, shared by every isolate through KV: after a 429
- * or Retry-After, all isolates fail fast until it ends.
+ * or Retry-After, other isolates fail fast until it ends.
+ *
+ * Best-effort across isolates: KV is eventually consistent (a write can take
+ * about 60 s to be visible elsewhere, and reads may be cached), so another
+ * isolate can miss a short cooldown or see it late. Within one isolate the
+ * cooldown is strict (QfClient keeps its own deadline). A write never
+ * shortens a deadline it can see: it keeps the later of the two.
+ * Strongly consistent coordination would need a Durable Object; not used.
  */
 export class KvCooldown {
   constructor(
@@ -128,6 +141,7 @@ export class KvCooldown {
   }
 
   async set(until: number): Promise<void> {
+    until = Math.max(until, await this.get()); // never shorten a visible deadline
     const seconds = Math.ceil((until - this.now()) / 1000);
     if (seconds <= 0) return;
     try {
