@@ -13,6 +13,9 @@ import { parse, type ReviewItem } from "./queue";
 const QUEUE_KEY = "murajaah:review:v1";
 const PREFS_KEY = "murajaah:prefs:v1";
 const NOTES_KEY = "murajaah:notes:v1";
+/** Written on every "Delete my data", so other tabs always hear about it. */
+const DELETED_KEY = "murajaah:deleted:v1";
+const CHANNEL = "murajaah";
 
 export type Density = "comfortable" | "compact";
 export interface Prefs {
@@ -86,13 +89,36 @@ export function saveNote(key: string, text: string, generation = dataGeneration)
  */
 let dataGeneration = 0;
 let crossTabInstalled = false;
-function installCrossTab() {
+let channel: BroadcastChannel | null = null;
+const tabId = Math.random().toString(36).slice(2);
+
+/**
+ * Hear deletions made in other tabs, by two routes: a BroadcastChannel
+ * message (primary) and the storage event for the tombstone key (fallback,
+ * also fired when the other tab had nothing stored). Either wipes this tab's
+ * copies, including notes held only in memory.
+ */
+export function listenAcrossTabs() {
   if (crossTabInstalled || typeof window === "undefined" || typeof window.addEventListener !== "function") return;
   crossTabInstalled = true;
   window.addEventListener("storage", (e: StorageEvent) => {
-    if (e.key === null || ((e.key === NOTES_KEY || e.key === QUEUE_KEY) && e.newValue === null)) handleForeignDeletion(e.key);
+    if (e.key === null || (e.key === DELETED_KEY && e.newValue !== null) || ((e.key === NOTES_KEY || e.key === QUEUE_KEY) && e.newValue === null)) {
+      handleForeignDeletion(null);
+    }
   });
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      channel = new BroadcastChannel(CHANNEL);
+      channel.onmessage = (e: MessageEvent) => {
+        const m = e.data as { type?: string; id?: string } | null;
+        if (m?.type === "deleted" && m.id !== tabId) handleForeignDeletion(null);
+      };
+    }
+  } catch {
+    channel = null;
+  }
 }
+const installCrossTab = listenAcrossTabs;
 
 export function getDataGeneration(): number {
   return dataGeneration;
@@ -198,6 +224,19 @@ export function clearAll(): ClearResult {
   notesCache = { raw: null, value: {} };
   lastWriteFailed = false;
   dataGeneration++;
+  // Tell other tabs, always: a tombstone write fires their storage event even
+  // when nothing was stored, and the channel reaches them directly.
+  try {
+    window.localStorage.setItem(DELETED_KEY, `${Date.now()}-${tabId}`);
+  } catch {
+    /* storage blocked: the channel below still works */
+  }
+  try {
+    listenAcrossTabs();
+    (channel ?? (typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CHANNEL) : null))?.postMessage({ type: "deleted", id: tabId });
+  } catch {
+    /* no channel support */
+  }
   emit();
   return { persistent };
 }
@@ -214,5 +253,17 @@ export function handleForeignDeletion(key: string | null) {
   dataGeneration++;
   if (key === null || key === NOTES_KEY) memory.delete(NOTES_KEY);
   if (key === null || key === QUEUE_KEY) memory.delete(QUEUE_KEY);
+  if (key === null) memory.delete(PREFS_KEY);
+  notesCache = { raw: null, value: {} };
+  queueCache = { raw: null, value: [] };
   emit();
+}
+
+/** False while notes exist only in this tab's memory (the browser refused storage). */
+export function notesArePersisted(): boolean {
+  return !memory.has(NOTES_KEY);
+}
+
+export function useNotesPersisted(): boolean {
+  return useSyncExternalStore(subscribe, notesArePersisted, () => true);
 }

@@ -384,6 +384,23 @@ try {
   await sleep(900);
   const blockedMsg = await blocked.$eval(".pair-note-bar [role]", (e) => e.textContent);
   check("a note that could not be stored says 'Not saved', not 'Saved'", /^Not saved/.test(blockedMsg ?? ""), String(blockedMsg));
+  // Leave and come back within the app (the note is still in this tab's memory): it must still say Not saved.
+  await blocked.click('a[href="/review"]');
+  await blocked.waitForFunction(() => location.pathname === "/review", { timeout: 15000 });
+  await sleep(500);
+  await blocked.goBack();
+  await blocked.waitForSelector("#pair-note", { timeout: 15000 });
+  await sleep(300);
+  const afterNav = await blocked.$eval(".pair-note-bar [role]", (e) => e.textContent);
+  check("after navigating away and back, a memory-only note still says 'Not saved'", /^Not saved/.test(afterNav ?? ""), String(afterNav));
+  // Delete my data in another tab reaches this one even though nothing was ever stored (BroadcastChannel).
+  const blockedOther = await blockedCtx.newPage();
+  await blockedOther.goto(APP + "/privacy", { waitUntil: "load" });
+  await blockedOther.click("#delete-my-data button");
+  await blockedOther.click("#delete-my-data button.btn-primary");
+  await sleep(600);
+  const wiped = await blocked.$eval("#pair-note", (t) => t.value);
+  check("a deletion in another tab wipes a memory-only note here too", wiped === "", JSON.stringify(wiped));
   await blockedCtx.close();
 
   // 10. Dead links

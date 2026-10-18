@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MAX_NOTE_LENGTH, exportNotes, noteKey } from "@/lib/review/notes";
-import { getDataGeneration, saveNote, useDataGeneration, useNotes, type SaveResult } from "@/lib/review/store";
+import { getDataGeneration, saveNote, useDataGeneration, useNotes, useNotesPersisted, type SaveResult } from "@/lib/review/store";
 import { useHydrated } from "./hooks";
 
 const PROMPTS = ["What helps you remember which comes first?", "Which word marks the point where the two āyāt part ways?", "Where in your revision have you mixed these up before?"];
@@ -17,6 +17,8 @@ export function PairNote({ a, b }: { a: string; b: string }) {
   const hydrated = useHydrated();
   const notes = useNotes();
   const generation = useDataGeneration();
+  // Read from the store, not component state, so a remount still knows the note is memory-only.
+  const persisted = useNotesPersisted();
   const key = noteKey(a, b);
   const saved = notes[key]?.text ?? "";
   const [draft, setDraft] = useState<{ gen: number; text: string } | null>(null);
@@ -25,7 +27,8 @@ export function PairNote({ a, b }: { a: string; b: string }) {
 
   // A draft or status from before a deletion no longer applies.
   const value = draft && draft.gen === generation ? draft.text : saved;
-  const status = result && result.gen === generation ? result.status : null;
+  const local = result && result.gen === generation ? result.status : null;
+  const status = local === "saving" ? "saving" : (saved || local) && !persisted ? "unsaved" : local;
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
