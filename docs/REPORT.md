@@ -160,7 +160,7 @@ Still open, by design or until deployment:
 
 - **Controls and contrast.** Keyboard operable throughout, visible focus, labelled controls, ≥4.5:1 contrast, reduced-motion respected, light and dark themes.
 - **Change markers.** Each kind of change has its own *shape*, so none relies on colour alone: dashed outline for moved, underline for changed, double underline for added, dotted for vowels.
-- **Arabic text.** Arabic is never typed into the code. `scripts/screenshots.mjs` checks every screen at 390 px, at 1440 px and at 200% zoom, in light and dark, plus compact density. On each it checks that UthmanicHafs really loaded, that no word's measured ink exceeds its line box (no clipped marks), and that nothing scrolls sideways: 40 of 40 pass.
+- **Arabic text.** Arabic is never typed into the code. `scripts/screenshots.mjs` checks every screen at 390 px, at 1440 px and at 200% zoom, in light and dark, plus compact density. On each it checks that UthmanicHafs really loaded, that no word's measured ink exceeds its line box (no clipped marks), and that nothing scrolls sideways: 45 of 45 pass, including the 2:153/2:257 comparison.
 - **UI font.** A unit test fails if UI text uses a character the UI font lacks.
 
 ## Testing
