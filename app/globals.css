@@ -1073,3 +1073,47 @@ html[data-density="compact"] .translation {
 html[data-density="compact"] .verse-bar {
   margin-bottom: 0.15rem;
 }
+
+/* Audio */
+.icon-btn.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.btn-sm {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.85rem;
+}
+.mini-player {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.45rem 0.35rem 0.35rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 16%);
+  width: max-content;
+  max-width: calc(100% - 2rem);
+}
+.mini-text {
+  display: grid;
+  line-height: 1.2;
+  font-size: 0.85rem;
+  padding-right: 0.25rem;
+  min-width: 0;
+}
+.mini-text .muted {
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.offline {
+  bottom: 5rem;
+}

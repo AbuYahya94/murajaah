@@ -14,11 +14,11 @@ export interface VerseBundle {
  * chapter-level cached fetches the reader already made, so opening a
  * comparison after reading costs no extra upstream requests.
  */
-export async function verseBundle(chapter: Chapter, n: number): Promise<VerseBundle | null> {
+export async function verseBundle(chapter: Chapter, n: number, { audio: withAudio = true } = {}): Promise<VerseBundle | null> {
   const [verse, tr, audio] = await Promise.all([
     getVerse(chapter.id, n),
     getChapterTranslation(chapter.id).catch(() => null),
-    getAudioBlock(chapter.id, blockOf(n)).catch(() => ({}) as Record<string, string>),
+    withAudio ? getAudioBlock(chapter.id, blockOf(n)).catch(() => ({}) as Record<string, string>) : Promise.resolve({} as Record<string, string>),
   ]);
   if (!verse) return null;
   return { verse, translation: tr?.texts[n - 1], audio: audio[verse.key] };
@@ -26,4 +26,10 @@ export async function verseBundle(chapter: Chapter, n: number): Promise<VerseBun
 
 export function wholeChapter(chapter: Chapter): Promise<Verse[]> {
   return getVerses(chapter.id, 1, chapter.verses);
+}
+
+/** One āyah's audio URL, from the cached audio block (looked up only when someone presses play). */
+export async function audioFor(chapter: Chapter, n: number): Promise<string | null> {
+  const block = await getAudioBlock(chapter.id, blockOf(n));
+  return block[`${chapter.id}:${n}`] ?? null;
 }

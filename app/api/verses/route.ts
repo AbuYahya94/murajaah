@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
     const verses = await Promise.all(
       resolved.map(async (r, i) => {
         if (!r) return { key: raw[i], error: "not-available" as const };
-        const b = await verseBundle(r.chapter, r.verse);
+        const b = await verseBundle(r.chapter, r.verse, { audio: false });
         return b ? { key: r.key, chapter: r.chapter.name, verse: b.verse, translation: b.translation ?? null } : { key: r.key, error: "not-found" as const };
       }),
     );

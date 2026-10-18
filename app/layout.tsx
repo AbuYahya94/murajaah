@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import Link from "next/link";
+import { MiniPlayer } from "@/components/MiniPlayer";
 import { Nav } from "@/components/Nav";
 import { OfflineNotice } from "@/components/OfflineNotice";
 import "./globals.css";
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <p>Not an official Quran.com or Quran Foundation product. No analytics, no tracking: your review list stays in this browser.</p>
           </div>
         </footer>
+        <MiniPlayer />
         <OfflineNotice />
       </body>
     </html>
