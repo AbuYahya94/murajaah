@@ -27,9 +27,10 @@ The demo is scoped to surahs 1–2, because that is QF's pre-live dataset. The a
 
 ## The comparison
 
-Each word gets two keys, built from code points; Arabic is never typed into the code.
+Each word gets three keys, built from code points; Arabic is never typed into the code.
 
 - **Discovery key.** Lossy: it strips vowels and marks and folds letter variants. It is used only to line up corresponding words and to propose suggestions.
+- **Letters key.** The letters exactly as written, with no folding (alif forms, hamza seats, tāʾ marbūṭa all kept), and vowels and marks removed.
 - **Exact key.** The verbatim word minus purely presentational signs: pause marks, the rubʿ ornament, the sajdah sign and spacing. Every vowel, shadda, madd and small letter, including the small high sīn, is kept.
 
 The algorithm:
@@ -37,9 +38,13 @@ The algorithm:
 1. Words that occur exactly once in each āyah are unambiguous correspondences.
 2. Those that are not in *every* longest order-consistent subset changed order, and are marked **moved**. Because the test is "every longest subset", a swap marks *both* words, rather than whichever one a tie-break happened to choose.
 3. Between the stable anchors, the remaining words are aligned in order (longest common subsequence).
-4. Aligned words are then judged by the exact key: **same**, or **vowels** (same letters, different vowels).
-5. Unaligned words are **changed** if the other āyah has unaligned words in the same gap, and **added** otherwise.
-6. The pair is processed in muṣḥaf order, so "Swap sides" mirrors the result exactly. Before this rule it could re-decide which word to mark.
+4. Aligned words are then judged:
+   - exact keys equal: **same**;
+   - letters equal but exact keys differ: **vowels** (vowels or marks only);
+   - letters differ: **changed**. A letter difference that the discovery key folded away is never called "vowels".
+5. Moved words are judged the same way. For example, the divine name in 2:153 and 2:257 is shown as moved *and* "its vowels differ".
+6. Unaligned words are **changed** if the other āyah has unaligned words in the same gap, and **added** otherwise.
+7. The pair is processed in muṣḥaf order, so "Swap sides" mirrors the result exactly. Before this rule it could re-decide which word to mark.
 
 For 2:48 and 2:123 on live API data, the result is:
 
@@ -74,12 +79,15 @@ QF's Developer Terms forbid caching content for more than one week. Retention is
 
 - **Acquisition time.** Every cached item records when it was fetched.
 - **Refresh.** After 1 day an item is refreshed in the background. Concurrent readers share that one request.
-- **Hard limit.** At 6 days an item is purged and **never served**. If the API cannot supply a fresh copy, the page shows "The Quran API did not answer" with a retry; it does not fall back to old text. Unit tests and an end-to-end outage test cover this.
+- **Hard limit.** At 6 days an item is purged and **never served**. A 15-minute sweep (an `unref`'d timer) purges expired items even if nobody reads them. If the API cannot supply a fresh copy, the page shows "The Quran API did not answer" with a retry; it does not fall back to old text. Unit tests and an end-to-end outage test cover this.
 - **No stored pages.** Pages that show content are rendered per request, so no stored HTML can outlive its data.
 - **API responses.** The two JSON endpoints may be cached for at most 1 hour.
+- **Only store.** This in-process memory is the only place content is kept. Nothing is written to disk, and a restart wipes it.
 - **Result.** No content reaches a user more than 6 days and 1 hour after it was fetched.
 
 Cache keys name a schema version, the API environment and base URL, the resource and its parameters. They never contain an access token.
+
+**Throttling.** If QF answers 429 or sends `Retry-After`, one cooldown shared by every content and token call starts. Until it ends, calls fail at once without contacting QF, and that includes background refreshes. Waits of up to 10 s are taken inside the request; longer ones fail at once and report the wait.
 
 **Request bound.** For surahs 1–2 the content set is 17 resources: chapters, 7 verse blocks, 7 audio blocks and 2 translations. Under steady traffic, each server process fetches each resource once when first needed, then at most once per day. Failures can add retries, which back off and are coalesced, and a restart starts empty. I don't claim more than that.
 
@@ -112,18 +120,41 @@ Measured with `pnpm measure` (results in `docs/measurements.json`) and Lighthous
 
 ## What changed after review
 
-An outside review (Codex), followed by my own checks, found real problems. All are fixed, with tests:
+Two outside reviews (Codex) and my own checks found real problems. The fixed items each have a regression test. Where a test file existed, I ran the new tests against the previous code to confirm they failed before the fix.
 
+Fixed after the first review:
 - **Comparison.**
   - The lossy match could call two āyāt "identical" when their vowels differed. Exact comparison is now separate from discovery.
-  - The swap in 2:48/2:123 was shown as one arbitrary word, and "Swap" changed which word was marked. Moves are now detected and the result is symmetric.
-  - The summary said "appear only in" about words that appear in both. The wording is fixed.
-- **Retention.** Daily revalidation was presented as a seven-day guarantee, but it did not stop old content being served when refreshes failed. The age limit is now enforced and fails closed.
-- **Cache identity.** I had overridden `toString()` on the cached callback so `unstable_cache` keys matched across bundles. That is replaced by an explicit cache keyed by version, environment, resource and parameters. Coalescing now also holds through background refreshes.
-- **OAuth.** Token calls now retry on 429 and 503 like content calls. A long `Retry-After` is no longer cut to 30 s: requests wait up to 10 s, and beyond that fail at once and say how long to wait.
-- **Privacy.** "Never sent anywhere" was wrong: verse references reach this site in URLs and may appear in server logs. There are now `/privacy` and `/terms` pages, linked in the footer.
-- **Audio.** Playback carried on after navigation, and the review list fetched audio URLs it never used. There is now one player with a mini-player; it pauses on navigation, and URLs are looked up only on play.
-- **Product.** Compare pills on every āyah gave way to quiet similarity chips. The bookmark list became a rehearsal tool with confusion pairs. Navigation, selection and textual changes now look different from each other.
+  - The 2:48/2:123 swap now marks both words, and Swap mirrors the result.
+  - The summary no longer says "appear only in" about words that appear in both.
+- **Retention.** Daily revalidation had been presented as a guarantee. The age limit is now enforced in code and fails closed.
+- **Cache identity.** The `toString()` override on `unstable_cache` is replaced by an explicit cache keyed by version, environment, resource and parameters.
+- **OAuth.** Token calls retry on 429 and 503. A long `Retry-After` is no longer cut short.
+- **Privacy.** "Never sent anywhere" was wrong. `/privacy` and `/terms` were added.
+- **Audio.** There is one player with a mini-player, and the review list no longer fetches unused audio data.
+- **Product.** Similarity chips replace the Compare pills, Review is a rehearsal tool, and the change markers are distinct.
+
+Fixed after the second review:
+- **Audio, wrong āyah under a new label.** Sequence: play 2:48, let the 2:123 lookup fail, retry 2:123. The 2:48 audio played labelled 2:123. A late lookup could also replace the chosen āyah. Now:
+  - each request has an id, and a newer one aborts the older lookup;
+  - the source is assigned only after the staleness check;
+  - a failed lookup clears the source;
+  - navigation cancels pending lookups.
+  - Tests: 3 of 5 new tests fail on a copy of the old logic.
+- **Comparison.**
+  - Moved words skipped the exact check, so 2:153/2:257 hid that the divine name's vowel differs. It is now moved *and* "vowels differ".
+  - Letter differences hidden by folding (tāʾ marbūṭa/hāʾ, alif waṣla/alif) are now "changed", not "vowels".
+  - Tests: 4 new tests fail on the old code. The end-to-end test checks 2:153/2:257 on live data.
+- **Idle retention.** Expired items were deleted only on the next read. A periodic sweep now deletes them. The new test fails on the old cache.
+- **Throttling.** After `Retry-After: 300`, each new request still hit QF. A shared cooldown now stops that. 3 new tests fail on the old client.
+- **Privacy.** "Nothing about you" contradicted the IP logging. The policy is rewritten against QF's developer privacy checklist (mapped item by item in `docs/API-NOTES.md`) and adds Delete my data. The new test's 24 checks all fail on the old page.
+
+Still open, by design or until deployment:
+- **Discovery scope.** Look-alike discovery is same-surah and whole-āyah only. Cross-surah look-alikes and short embedded phrases are not found.
+- **Pre-live unverified.** The real QF pre-live service is untested until credentials exist.
+- **Deploy placeholders.** The privacy policy still holds visible `[placeholders]`: hosting provider and its privacy link, log retention, hosting region, postal address.
+- **Commitments to confirm.** MFA on the accounts, the secret-rotation schedule and adherence to Security Rule 6.9 are commitments Hamza must confirm.
+- **Not reviewed.** The example pairs have not been checked by a second ḥāfiẓ or a teacher.
 
 ## Accessibility and Arabic
 
@@ -134,19 +165,22 @@ An outside review (Codex), followed by my own checks, found real problems. All a
 
 ## Testing
 
-- **Unit.** 64 Vitest tests:
-  - the comparison: exact positions on the 2:48/2:123 shape, symmetry, vowel-only, presentational marks, a single move, additions against substitutions;
-  - the API client: retries, `Retry-After` within and beyond the cap, token-endpoint retries, single-flight token, 401 recovery;
-  - the content cache: fresh, stale, expired, shared refresh, failed refresh up to the limit, purge, LRU;
+- **Unit.** 104 Vitest tests:
+  - the comparison: exact positions on the 2:48/2:123 shape, symmetry, vowel-only, presentational marks, a single move, additions against substitutions, moved with vowels, folded letter differences;
+  - the API client: retries, `Retry-After` within and beyond the cap, token-endpoint retries, the shared cooldown, single-flight token, 401 recovery;
+  - the content cache: fresh, stale, expired, shared refresh, failed refresh up to the limit, purge on read and on a timer, LRU;
+  - the audio controller: superseded and failed lookups, cancel on navigation, resume;
+  - the privacy policy against QF's checklist;
   - the review list: pairs and defensive parsing;
   - config and glyph coverage.
-- **End-to-end.** `pnpm e2e`: 26 of 26 checks pass. The production build runs in pre-live mode against a local stand-in gateway, which enforces QF's token and header contract and forwards to the public API for real data. It covers:
-  - the token on first request, the basmala, the Similar chip, the exact marks on live data, and Swap symmetry;
+- **End-to-end.** `pnpm e2e`: 29 of 29 checks pass. The production build runs in pre-live mode against a local stand-in gateway, which enforces QF's token and header contract and forwards to the public API for real data. It covers:
+  - the token on first request, the basmala, the Similar chip, the exact marks on live data (2:48/2:123, and 2:153/2:257 moved with vowels), and Swap symmetry;
   - keyboard review toggle and persistence;
   - saving a pair and word-by-word reveal;
-  - audio with the mini-player, and pause on navigation;
+  - audio with the mini-player, pause on navigation, and on Review the label matching the āyah actually loaded;
+  - Delete my data;
   - token refresh, 401 recovery, and a fail-closed outage with retry;
-  - offline notice, 64 links checked, no console errors.
+  - offline notice, every internal link checked, no console errors.
 - **Static checks.** `pnpm lint` and `pnpm typecheck` are clean.
 
 ## Limits
