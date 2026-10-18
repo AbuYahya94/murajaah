@@ -4,6 +4,14 @@ import { servedChapters } from "@/lib/data";
 // Rebuilt at most daily; QF terms cap content caching at 7 days. (Must be a literal for Next.)
 export const revalidate = 86400;
 
+/** Pairs the word comparison finds within Al-Baqarah (see docs/REPORT.md). */
+const EXAMPLES: Array<[string, string, string]> = [
+  ["2:48", "2:123", "15 words in common, in order"],
+  ["2:51", "2:92", "8 words in common, in order"],
+  ["2:168", "2:208", "10 words in common, in order"],
+  ["2:47", "2:122", "identical wording"],
+];
+
 export default async function Home() {
   const chapters = await servedChapters();
   return (
@@ -54,6 +62,27 @@ export default async function Home() {
           </ul>
           <p className="muted" style={{ marginTop: "0.75rem", fontSize: "0.9rem" }}>
             This demo serves the surahs available in Quran Foundation&apos;s pre-live Content API: Al-Fatihah and Al-Baqarah.
+          </p>
+        </section>
+
+        <section className="section" aria-labelledby="examples">
+          <h2 id="examples" className="eyebrow">
+            Pairs to start with
+          </h2>
+          <ul className="grid" role="list" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {EXAMPLES.map(([a, b, note]) => (
+              <li key={a + b}>
+                <Link prefetch={false} className="surah-card example-card" href={`/compare/${a}/${b}`}>
+                  <span className="pair">
+                    {a} <span className="muted">and</span> {b}
+                  </span>
+                  <span className="muted">{note}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="muted" style={{ marginTop: "0.75rem", fontSize: "0.9rem" }}>
+            Found by this app&apos;s own word comparison across Al-Baqarah; the counts are textual and shown on each page.
           </p>
         </section>
 

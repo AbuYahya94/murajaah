@@ -17,6 +17,7 @@
  * API requests themselves.
  */
 import http from "node:http";
+import https from "node:https";
 import { spawn } from "node:child_process";
 import { rmSync, writeFileSync } from "node:fs";
 import puppeteer from "puppeteer-core";
@@ -140,15 +141,34 @@ async function naiveBaseline() {
   };
   let requests = 0;
   let json = 0;
+  let wire = 0;
   for (const urls of Object.values(views)) {
     for (const u of urls) {
       const res = await fetch(UPSTREAM + u);
-      const body = Buffer.from(await res.arrayBuffer());
+      json += Buffer.from(await res.arrayBuffer()).length;
+      wire += await gzipWireBytes(UPSTREAM + u);
       requests++;
-      json += body.length;
     }
   }
-  return { requestsPerSession: requests, jsonBytesPerSession: json, note: "Same 7 screens; each view fetches from the API in the browser with default fields; repeated every session." };
+  return {
+    requestsPerSession: requests,
+    jsonBytesPerSession: json,
+    gzipWireBytesPerSession: wire,
+    note: "Same 7 screens; each view fetches from the API in the browser with default fields; repeated every session.",
+  };
+}
+
+/** Bytes on the wire for a gzip-accepting client (body as received, not decoded). */
+function gzipWireBytes(url) {
+  return new Promise((resolve, reject) => {
+    https
+      .get(url, { headers: { "accept-encoding": "gzip", "user-agent": "murajaah-measure" } }, (res) => {
+        let n = 0;
+        res.on("data", (d) => (n += d.length));
+        res.on("end", () => resolve(n));
+      })
+      .on("error", reject);
+  });
 }
 
 // ---------- run ----------

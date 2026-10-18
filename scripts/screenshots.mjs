@@ -28,8 +28,11 @@ const pages = [
   ["review", "/review"],
 ];
 const viewports = [
-  ["phone", { width: 375, height: 812, deviceScaleFactor: 2, isMobile: true, hasTouch: true }],
-  ["desktop", { width: 1366, height: 900, deviceScaleFactor: 1 }],
+  ["phone", { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }],
+  ["desktop", { width: 1440, height: 900, deviceScaleFactor: 1 }],
+  // Browser zoom 200%: a 720 CSS-px wide viewport at device scale 2 is what a
+  // 1440 px window shows at 200% zoom.
+  ["zoom200", { width: 720, height: 900, deviceScaleFactor: 2 }],
 ];
 const schemes = ["light", "dark"];
 
@@ -42,7 +45,7 @@ const browser = await puppeteer.launch({ executablePath: chrome, headless: true 
 let failures = 0;
 for (const [name, path] of pages.filter(([n]) => !only || only.includes(n))) {
   for (const [vp, viewport] of viewports) {
-    for (const scheme of schemes) {
+    for (const scheme of vp === "zoom200" ? ["light"] : schemes) {
       const page = await browser.newPage();
       await page.setViewport(viewport);
       await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);

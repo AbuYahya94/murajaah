@@ -1,0 +1,102 @@
+{
+  "tool": "Lighthouse 12.8.2, headless Chrome, against next start on localhost (production build), public API mode",
+  "date": "2026-10-18",
+  "runs": [
+    {
+      "preset": "mobile",
+      "url": "/",
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "LCP": "2.2 s",
+      "CLS": "0",
+      "TBT": "40 ms",
+      "FCP": "0.8 s",
+      "bytes": 274741
+    },
+    {
+      "preset": "mobile",
+      "url": "/surah/2",
+      "performance": 96,
+      "accessibility": 100,
+      "best-practices": 100,
+      "LCP": "2.8 s",
+      "CLS": "0.021",
+      "TBT": "50 ms",
+      "FCP": "0.9 s",
+      "bytes": 301053
+    },
+    {
+      "preset": "mobile",
+      "url": "/compare/2:48/2:123",
+      "performance": 96,
+      "accessibility": 100,
+      "best-practices": 100,
+      "LCP": "2.7 s",
+      "CLS": "0",
+      "TBT": "40 ms",
+      "FCP": "0.8 s",
+      "bytes": 277675
+    },
+    {
+      "preset": "mobile",
+      "url": "/review",
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "LCP": "2.2 s",
+      "CLS": "0",
+      "TBT": "40 ms",
+      "FCP": "0.8 s",
+      "bytes": 276031
+    },
+    {
+      "preset": "desktop",
+      "url": "/",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "LCP": "0.5 s",
+      "CLS": "0",
+      "TBT": "0 ms",
+      "FCP": "0.2 s",
+      "bytes": 274741
+    },
+    {
+      "preset": "desktop",
+      "url": "/surah/2",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "LCP": "0.8 s",
+      "CLS": "0",
+      "TBT": "0 ms",
+      "FCP": "0.2 s",
+      "bytes": 301053
+    },
+    {
+      "preset": "desktop",
+      "url": "/compare/2:48/2:123",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "LCP": "0.7 s",
+      "CLS": "0",
+      "TBT": "0 ms",
+      "FCP": "0.2 s",
+      "bytes": 277675
+    },
+    {
+      "preset": "desktop",
+      "url": "/review",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "LCP": "0.5 s",
+      "CLS": "0",
+      "TBT": "0 ms",
+      "FCP": "0.2 s",
+      "bytes": 276031
+    }
+  ]
+}
