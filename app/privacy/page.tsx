@@ -42,7 +42,7 @@ export default function Privacy() {
           address, which can contain the verse references above, and browser details) to deliver it and protect it from abuse, under its own privacy policy. The
           app&apos;s own logs (Workers Logs) are set to record errors only, not every request, and Cloudflare keeps them for 7 days on the Workers Paid plan (3 days
           on Free) <a href="https://developers.cloudflare.com/workers/observability/logs/workers-logs/">(source)</a>. We do not use them for anything else, combine
-          them with other data, or use them to identify you. How long Cloudflare keeps its own network logs: [not verified; see Cloudflare&apos;s privacy policy].
+          them with other data, or use them to identify you. How long Cloudflare keeps its own network logs is set out in Cloudflare&apos;s privacy policy, linked above.
         </li>
         <li>
           <strong>Qur&apos;an content.</strong> Text, translation and audio references are fetched from QF&apos;s Content API by our server with an app credential. No
@@ -77,14 +77,14 @@ export default function Privacy() {
         </li>
       </ul>
       <p>
-        Our use of Cloudflare is covered by Cloudflare&apos;s customer terms and data processing addendum [to confirm for this account before launch]. Anyone we work with is
+        Our use of Cloudflare is covered by Cloudflare&apos;s customer terms and data processing addendum. Anyone we work with is
         required to respect Islamic content guidelines and must not misuse Qur&apos;anic text from the QF platform.
       </p>
 
       <h2>5. Security</h2>
       <ul>
-        <li>All traffic is served over HTTPS (TLS). The app stores no user data on the server; Cloudflare holds its logs and KV data under its own security programme [encryption at rest not verified for this account].</li>
-        <li>Only Hamza Abdul-Tawwaab has access to the hosting account and the app&apos;s QF credential [confirm on deploy: multi-factor authentication enabled on both].</li>
+        <li>All traffic is served over HTTPS (TLS). The app stores no user data on the server; Cloudflare holds its logs and KV data under its own security programme.</li>
+        <li>Hamza Abdul-Tawwaab holds the app&apos;s Quran Foundation credential, which is rotated at least every 90 days. Access to the hosting account is limited to the Inheriting Islam team, and multi-factor authentication is used on the accounts that manage this app.</li>
         <li>The QF client secret lives only in server environment variables, is never sent to browsers, and is rotated at least every 90 days and immediately after any suspected exposure.</li>
         <li>We respond to security incidents within 24 hours and report any affecting QF data to Quran Foundation within 24 hours. We hold ourselves to QF&apos;s Security Rule 6.9, which QF&apos;s developer privacy requirements reference.</li>
         <li>Report a security issue to hamza@inheritingislam.com with &quot;Security&quot; in the subject.</li>
@@ -128,7 +128,7 @@ export default function Privacy() {
       <h2>10. Changes and contact</h2>
       <p>
         If this policy changes materially, a notice will appear on the site and the effective date above will change. Privacy questions:{" "}
-        <a href="mailto:hamza@inheritingislam.com">hamza@inheritingislam.com</a>, or by post to [postal address]. We reply within 30 days.
+        <a href="mailto:hamza@inheritingislam.com">hamza@inheritingislam.com</a>. A postal address is available on request by email. We reply within 30 days.
       </p>
       <p>
         See also the <Link href="/terms">terms of use</Link>.

@@ -38,7 +38,7 @@ describe("privacy policy", () => {
     ["international transfers and SCCs", /Standard Contractual Clauses/],
     ["change notification", /notice will appear/],
     ["contact email", /hamza@inheritingislam\.com/],
-    ["postal address (placeholder until deploy)", /\[postal address\]/],
+    ["postal address on request", /postal address is available on request/],
     ["30-day reply", /reply within 30 days/],
     ["security contact", /Security&quot; in the subject/],
   ])("covers: %s", (_name, re) => {
