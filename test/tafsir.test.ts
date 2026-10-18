@@ -53,3 +53,20 @@ describe("findMentions", () => {
     expect(findMentions(parseTafsir("<p>Only English here.</p>"), [wordUthmani])).toEqual([]);
   });
 });
+
+describe("find-in-tafsir keeps lexical letters distinct (review 6)", () => {
+  const MEEM = 0x0645;
+  const HAMZA = 0x0621;
+  it("maa' (with its final hamza) does not match maa (the 2:21/2:22 case)", () => {
+    const maaWater = cp(MEEM, FATHA, ALEF, HAMZA); // مَاء
+    const maa = cp(MEEM, ALEF); // ما
+    expect(findMentions(parseTafsir(`<p>${maa} x ${maa}</p>`), [maaWater])).toEqual([]);
+    expect(findMentions(parseTafsir(`<p>${cp(MEEM, ALEF, HAMZA)}</p>`), [maaWater])).toHaveLength(1);
+  });
+  it("tāʾ marbūṭa and hāʾ stay distinct", () => {
+    expect(findMentions(parseTafsir(`<p>${cp(BEH, NOON, 0x0647)}</p>`), [cp(BEH, NOON, TEH_MARBUTA)])).toEqual([]);
+  });
+  it("alif waṣla still matches a plain alif (a writing convention, not a different letter)", () => {
+    expect(findMentions(parseTafsir(`<p>${cp(ALEF, LAM, NOON)}</p>`), [cp(0x0671, LAM, SHADDA, NOON)])).toHaveLength(1);
+  });
+});

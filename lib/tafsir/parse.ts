@@ -1,4 +1,4 @@
-import { normalizeWord } from "../quran/normalize.ts";
+import { lettersWord } from "../quran/normalize.ts";
 
 /**
  * Tafsir text arrives as HTML. It is never injected as HTML: it is reduced to
@@ -113,19 +113,22 @@ export interface Match {
 
 /**
  * Find whole-word occurrences of `terms` (Qur'anic words from the diff) in the
- * tafsir, by exact match after the same comparison normalization the diff
- * uses (marks stripped, letter variants folded). No stemming, no prefixes
- * removed, no meaning inferred: it is a navigation aid only.
+ * tafsir, by exact match on searchKeys (letters kept, vowels and marks
+ * removed). No stemming, no prefixes removed, no meaning inferred: it is a
+ * navigation aid only.
  */
 /**
- * Search keys for a word: the comparison key, plus the same with the dagger
- * alif read as a full alif, so Uthmani spellings (e.g. a dagger alif) match
- * the standard spelling tafsirs often use. Both are spelling normalizations;
- * neither changes which word it is.
+ * Search keys for a word. Unlike the lossy comparison key, these keep every
+ * lexical letter distinction (standalone hamza, hamza seats, tāʾ marbūṭa vs
+ * hāʾ, alif maqṣūra vs yāʾ): only vowels, tatweel and Qur'anic annotation
+ * marks are removed, and alif waṣla is read as alif (a writing convention).
+ * The dagger alif is tried both ways, as dropped and as a full alif, so
+ * Uthmani spellings match the standard spelling tafsirs often use.
  */
 export function searchKeys(word: string): string[] {
-  const plain = normalizeWord(word);
-  const withAlif = normalizeWord(word.replace(/\u0670/g, "\u0627"));
+  const key = (w: string) => lettersWord(w).replace(/\u0671/g, "\u0627").normalize("NFC");
+  const plain = key(word);
+  const withAlif = key(word.replace(/\u0670/g, "\u0627"));
   return [...new Set([plain, withAlif].filter(Boolean))];
 }
 

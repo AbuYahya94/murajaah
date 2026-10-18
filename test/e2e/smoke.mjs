@@ -151,6 +151,12 @@ try {
   });
   check("a differing word is found in the tafsir, highlighted, and the jump link lands on it", !!target && jumped === "MARK.mention", `${target} -> ${jumped}`);
 
+  // Find-in-tafsir keeps letters distinct: in 2:22/2:21 with Ibn Kathir (Arabic), "maa'" (water) must not light up "maa".
+  await page.goto(APP + "/compare/2:22/2:21?tafsir=14", { waitUntil: "load" });
+  const falseHits = await page.$$eval("#understand mark.mention", (ms) => ms.filter((m) => m.textContent.replace(/[\u064B-\u0652]/g, "") === String.fromCodePoint(0x645, 0x627)).length);
+  const anyTafsir = await page.$$eval(".tafsir-col .tafsir-text", (t) => t.length);
+  check("find-in-tafsir does not mark ma for ma' (2:22/2:21, Ibn Kathir Arabic)", anyTafsir === 2 && falseHits === 0, `${anyTafsir} columns, ${falseHits} false hits`);
+
   // Reflect: a private note on the pair persists across reloads.
   await page.goto(APP + "/compare/2:48/2:123#reflect", { waitUntil: "load" });
   await page.type("#pair-note", "Shafaah comes first in the earlier one.");
