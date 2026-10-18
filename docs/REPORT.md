@@ -105,7 +105,7 @@ Measured with `pnpm measure` (results in `docs/measurements.json`) and Lighthous
 - **Server response time.** 2–23 ms per page with a warm cache.
 - **Lighthouse** (warm server cache):
   - mobile: Performance 95–98, Accessibility 100, Best Practices 100;
-  - desktop: Performance 98–100, Accessibility 100, Best Practices 100;
+  - desktop: Performance 100 on three pages. Al-Baqarah scored 79 once (LCP 4.0 s, waiting for the Qur'an font from QF's CDN), then 100, 100 and 99 on three re-runs. Accessibility 100 and Best Practices 100 throughout;
   - CLS 0, except 0.009 on mobile Al-Baqarah.
 
 **Honest trade-off.** Rendering per request (needed for the retention guarantee) means a returning visitor re-downloads each page's HTML: 110 KB for the session, against 9.4 KB in my earlier ISR version that answered with 304s. It is the price of never serving content older than allowed.
