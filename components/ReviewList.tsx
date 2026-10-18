@@ -95,7 +95,7 @@ export function ReviewList() {
                 </Link>
                 <span className="muted" style={{ fontSize: "0.9rem" }}>
                   {loaded?.chapter ?? ""}
-                  {item.revised ? ` · revised ${item.revised === day ? "today" : item.revised}` : ` · added ${item.added === day ? "today" : item.added}`}
+                  {item.revised ? ` · revised ${friendly(item.revised, day)}` : ` · added ${friendly(item.added, day)}`}
                 </span>
                 <span className="spacer" />
                 <button
@@ -143,4 +143,10 @@ export function ReviewList() {
       </ol>
     </>
   );
+}
+
+function friendly(date: string, day: string): string {
+  if (date === day) return "today";
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y!, m! - 1, d!).toLocaleDateString("en", { day: "numeric", month: "short" });
 }

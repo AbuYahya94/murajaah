@@ -73,7 +73,7 @@ export default async function SurahPage({ params }: { params: Promise<Params> })
 
       <div className="toolbar">
         <TranslationToggle />
-        <p className="attribution translation-block">Translation: {translation.name || "Saheeh International"}</p>
+        <p className="attribution translation-block">{translation.name || "Saheeh International"}</p>
       </div>
 
       <ol className="verses" aria-label={`${chapter.name}, āyāt ${from} to ${to}`}>

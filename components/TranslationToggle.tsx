@@ -13,9 +13,11 @@ export function TranslationToggle() {
     document.documentElement.dataset.translation = translation ? "on" : "off";
   }, [translation]);
   return (
-    <button type="button" className="btn" aria-pressed={translation} onClick={() => updatePrefs({ translation: !translation })}>
+    <button type="button" role="switch" aria-checked={translation} className="switch" onClick={() => updatePrefs({ translation: !translation })}>
+      <span className="switch-track" aria-hidden="true">
+        <span className="switch-thumb" />
+      </span>
       Translation
-      <span className="sr-only">{translation ? " shown" : " hidden"}</span>
     </button>
   );
 }

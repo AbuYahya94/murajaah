@@ -7,71 +7,76 @@ export const revalidate = 86400;
 export default async function Home() {
   const chapters = await servedChapters();
   return (
-    <div className="wrap">
-      <section className="hero">
-        <p className="eyebrow">Qur&apos;an revision</p>
-        <h1>Keep look-alike āyāt apart.</h1>
-        <p>
-          Many āyāt share most of their words and differ in one or two. Murāja‘ah puts two of them side by side, marks the words that differ, and keeps a private list of what
-          you want to review again.
-        </p>
-        <div className="chips">
-          <Link className="btn btn-primary" href="/compare/2:48/2:123">
-            See an example: 2:48 and 2:123
-          </Link>
-          <Link className="btn" href="/surah/2">
-            Read Al-Baqarah
-          </Link>
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="surahs">
-        <h2 id="surahs" className="eyebrow">
-          Surahs
-        </h2>
-        <ul className="grid" role="list" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-          {chapters.map((c) => (
-            <li key={c.id}>
-              <Link className="surah-card" href={`/surah/${c.id}`}>
-                <span className="surah-num">{c.id}</span>
-                <span>
-                  <strong>{c.name}</strong>
-                  <br />
-                  <span className="muted">
-                    {c.meaning} · {c.verses} āyāt
-                  </span>
-                </span>
-                <span className="ar" lang="ar" dir="rtl">
-                  {c.nameArabic}
-                </span>
+    <>
+      <div className="hero-band">
+        <div className="wrap">
+          <section className="hero">
+            <p className="eyebrow">Qur&apos;an revision</p>
+            <h1>Keep look-alike āyāt apart.</h1>
+            <p>
+              Many āyāt share most of their words and differ in one or two. Murāja‘ah puts two of them side by side, marks the words that differ, and keeps a private list
+              of what you want to review again.
+            </p>
+            <div className="chips">
+              <Link className="btn btn-primary" href="/compare/2:48/2:123">
+                See an example: 2:48 and 2:123
               </Link>
-            </li>
-          ))}
-        </ul>
-        <p className="muted" style={{ marginTop: "0.75rem", fontSize: "0.9rem" }}>
-          This demo serves the surahs available in Quran Foundation&apos;s pre-live Content API: Al-Fatihah and Al-Baqarah.
-        </p>
-      </section>
-
-      <section className="section" aria-labelledby="how">
-        <h2 id="how" className="eyebrow">
-          How it works
-        </h2>
-        <div className="steps">
-          <div className="card step">
-            <h3>Read</h3>
-            <p className="muted">Each āyah is shown exactly as the API returns it, in the KFGQPC Hafs script, with an optional translation and recitation.</p>
-          </div>
-          <div className="card step">
-            <h3>Compare</h3>
-            <p className="muted">Pick any two āyāt. The words that differ are marked in both; the comparison is textual and computed when you open it.</p>
-          </div>
-          <div className="card step">
-            <h3>Review again</h3>
-            <p className="muted">Save āyāt you want to revisit. The list lives only in this browser and is never sent anywhere.</p>
-          </div>
+              <Link className="btn" href="/surah/2">
+                Read Al-Baqarah
+              </Link>
+            </div>
+          </section>
         </div>
-      </section>
-    </div>
+      </div>
+      <div className="wrap">
+        <section className="section" aria-labelledby="surahs">
+          <h2 id="surahs" className="eyebrow">
+            Surahs
+          </h2>
+          <ul className="grid" role="list" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {chapters.map((c) => (
+              <li key={c.id}>
+                <Link className="surah-card" href={`/surah/${c.id}`}>
+                  <span className="surah-num">{c.id}</span>
+                  <span>
+                    <strong>{c.name}</strong>
+                    <br />
+                    <span className="muted">
+                      {c.meaning} · {c.verses} āyāt
+                    </span>
+                  </span>
+                  <span className="ar" lang="ar" dir="rtl">
+                    {c.nameArabic}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="muted" style={{ marginTop: "0.75rem", fontSize: "0.9rem" }}>
+            This demo serves the surahs available in Quran Foundation&apos;s pre-live Content API: Al-Fatihah and Al-Baqarah.
+          </p>
+        </section>
+
+        <section className="section" aria-labelledby="how">
+          <h2 id="how" className="eyebrow">
+            How it works
+          </h2>
+          <div className="steps">
+            <div className="card step">
+              <h3>Read</h3>
+              <p className="muted">Each āyah is shown exactly as the API returns it, in the KFGQPC Hafs script, with an optional translation and recitation.</p>
+            </div>
+            <div className="card step">
+              <h3>Compare</h3>
+              <p className="muted">Pick any two āyāt. The words that differ are marked in both; the comparison is textual and computed when you open it.</p>
+            </div>
+            <div className="card step">
+              <h3>Review again</h3>
+              <p className="muted">Save āyāt you want to revisit. The list lives only in this browser and is never sent anywhere.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </>
   );
 }

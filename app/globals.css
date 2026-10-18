@@ -22,7 +22,7 @@
   --accent: #1764c4;
   --accent-ink: #ffffff;
   --accent-soft: #e6effa;
-  --mark-bg: #fbe6b0;
+  --mark-bg: #fcefc9;
   --mark-line: #9a6400;
   --danger: #b42318;
   --radius: 12px;
@@ -49,7 +49,7 @@
     --accent: #e8b84f;
     --accent-ink: #1f2125;
     --accent-soft: #3b3523;
-    --mark-bg: #5b4614;
+    --mark-bg: #4a3b17;
     --mark-line: #f0c96a;
     --danger: #ff8a80;
     --shadow: none;
@@ -67,7 +67,7 @@
   --accent: #e8b84f;
   --accent-ink: #1f2125;
   --accent-soft: #3b3523;
-  --mark-bg: #5b4614;
+  --mark-bg: #4a3b17;
   --mark-line: #f0c96a;
   --danger: #ff8a80;
   --shadow: none;
@@ -416,14 +416,18 @@ html[data-translation="off"] .translation-block {
   font-size: 0.95rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-  min-width: 3.25rem;
   text-decoration: none;
+  margin-right: 0.5rem;
+}
+a.verse-key:hover {
+  color: var(--text);
+  text-decoration: underline;
 }
 .verse-bar .spacer {
   flex: 1;
 }
 .verse .ayah {
-  margin: 0.25rem 0 0.75rem;
+  margin: 0 0 0.5rem;
 }
 
 /* Pager */
@@ -436,12 +440,61 @@ html[data-translation="off"] .translation-block {
   flex-wrap: wrap;
 }
 
+/* Switch */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.5rem;
+  padding: 0 0.25rem;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.switch-track {
+  width: 2.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  position: relative;
+  flex: none;
+}
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.switch[aria-checked="true"] .switch-track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.switch[aria-checked="true"] .switch-thumb {
+  left: calc(100% - 1.125rem - 2px);
+  background: var(--accent-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .switch-thumb {
+    transition: left 140ms ease;
+  }
+}
+
 /* Home */
+.hero-band {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
 .hero {
-  padding: 3.5rem 0 2.5rem;
+  padding: 3.5rem 0 3rem;
   display: grid;
   gap: 1rem;
-  max-width: 44rem;
+  max-width: 46rem;
 }
 .hero h1 {
   font-size: clamp(1.9rem, 1.4rem + 2vw, 2.6rem);
@@ -646,11 +699,20 @@ html[data-translation="off"] .translation-block {
     display: none;
   }
   .surah-head {
-    grid-template-columns: 1fr;
-    gap: 0.25rem;
+    grid-template-columns: 1fr auto;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
   }
   .surah-name-ar {
-    font-size: 2.25rem;
+    order: 2;
+    font-size: 2rem;
+  }
+  .surah-head h1 {
+    font-size: 1.3rem;
+  }
+  .surah-head h1 .meaning {
+    display: block;
+    font-size: 1rem;
   }
   .brand-ar {
     display: none;
