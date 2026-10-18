@@ -27,6 +27,7 @@ const pages = [
   ["compare-2-48-2-123", "/compare/2:48/2:123"],
   ["pick-2-48", "/compare/2:48"],
   ["review", "/review"],
+  ["privacy", "/privacy"],
 ];
 const viewports = [
   ["phone", { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }],

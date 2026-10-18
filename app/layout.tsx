@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import Link from "next/link";
+import { Brand } from "@/components/Brand";
 import { MiniPlayer } from "@/components/MiniPlayer";
 import { Nav } from "@/components/Nav";
 import { OfflineNotice } from "@/components/OfflineNotice";
@@ -39,12 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <header className="site-header">
           <div className="wrap">
-            <Link prefetch={false} href="/" className="brand" aria-label="Murāja‘ah, home">
-              <span>Murāja‘ah</span>
-              <span className="brand-ar" lang="ar" aria-hidden="true">
-                مراجعة
-              </span>
-            </Link>
+            <Brand />
             <Nav />
           </div>
         </header>
