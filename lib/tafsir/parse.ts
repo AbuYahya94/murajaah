@@ -132,13 +132,33 @@ export function searchKeys(word: string): string[] {
   return [...new Set([plain, withAlif].filter(Boolean))];
 }
 
+/** Letters (0621-064A, 066E-06D3, 06D5, 06EE-06FF), marks (064B-065F, 0670, 06D6-06ED, 08D3-08FF), tatweel. */
+const ARABIC_WORD = /[ء-يً-ٟـٰٮ-ۓە-ۭۮ-ۿݐ-ݿࢠ-ࣉ࣓-ࣿ]+/;
+
+/**
+ * De-duplicate search terms with the SAME strict key the matcher uses, so
+ * words the matcher treats as different (e.g. maa' and maa) stay separate.
+ */
+export function uniqueTerms(words: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const w of words) {
+    const k = searchKeys(w)[0];
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    out.push(w);
+  }
+  return out;
+}
+
 export function findMentions(blocks: Block[], terms: string[]): Match[] {
   const keys = terms.map(searchKeys);
   const out: Match[] = [];
   blocks.forEach((b, bi) =>
     b.runs.forEach((r, ri) => {
-      // Arabic "words": maximal runs of Arabic-block code points (letters and marks).
-      const wordRe = /[؀-ۿݐ-ݿࢠ-ࣿ]+/g;
+      // Arabic "words": maximal runs of Arabic LETTERS and MARKS only, so
+      // Arabic punctuation (\u060C \u061B \u061F \u06D4), digits and Latin punctuation split words.
+      const wordRe = new RegExp(ARABIC_WORD.source, "g");
       let w: RegExpExecArray | null;
       while ((w = wordRe.exec(r.text))) {
         const ks = searchKeys(w[0]);

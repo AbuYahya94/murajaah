@@ -15,7 +15,7 @@ import { TafsirColumn } from "@/components/TafsirColumn";
 import { TafsirPicker } from "@/components/TafsirPicker";
 import { getTafsir, getTafsirResources } from "@/lib/cached";
 import { DEFAULT_TAFSIR, TAFSIR_CHOICES } from "@/lib/qf/content";
-import { normalizeWord } from "@/lib/quran/normalize";
+import { uniqueTerms } from "@/lib/tafsir/parse";
 import type { TafsirResource } from "@/lib/types";
 import { resolveKey } from "@/lib/data";
 import { verseBundle } from "@/lib/verses";
@@ -48,22 +48,11 @@ export default async function ComparePage({ params, searchParams }: { params: Pr
   const tafsirId = choices.some((c) => c.id === wanted) ? wanted : DEFAULT_TAFSIR;
   const [tafA, tafB] = await Promise.all([getTafsir(tafsirId, ka.key).catch(() => null), getTafsir(tafsirId, kb.key).catch(() => null)]);
   const resource = choices.find((c) => c.id === tafsirId);
-  // The differing words, verbatim from the API, de-duplicated by comparison key.
-  const terms: string[] = [];
-  const seen = new Set<string>();
-  for (const [verse, marks] of [
-    [A.verse, cmp.marksA],
-    [B.verse, cmp.marksB],
-  ] as const) {
-    for (const w of verse.words) {
-      if (marks[w.p] === "same") continue;
-      const k = normalizeWord(w.t);
-      if (k && !seen.has(k)) {
-        seen.add(k);
-        terms.push(w.t);
-      }
-    }
-  }
+  // The differing words, verbatim from the API, de-duplicated with the matcher's own strict key.
+  const terms = uniqueTerms([
+    ...A.verse.words.filter((w) => cmp.marksA[w.p] !== "same").map((w) => w.t),
+    ...B.verse.words.filter((w) => cmp.marksB[w.p] !== "same").map((w) => w.t),
+  ]);
   const kinds = new Set<string>([...Object.values(cmp.marksA), ...Object.values(cmp.marksB), ...Object.values(cmp.detailA)]);
 
   return (

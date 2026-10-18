@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findMentions, parseTafsir } from "@/lib/tafsir/parse";
-import { ALEF, BEH, DAMMA, FATHA, LAM, NOON, SHADDA, TEH_MARBUTA, cp } from "./helpers";
+import { ALEF, BEH, DAMMA, FATHA, KASRA, LAM, NOON, SHADDA, TEH_MARBUTA, cp } from "./helpers";
 
 // Synthetic Arabic words from code points (no Qur'anic text in tests).
 const wordUthmani = cp(BEH, FATHA, NOON, 0x0670, TEH_MARBUTA, DAMMA); // with dagger alif and vowels
@@ -68,5 +68,21 @@ describe("find-in-tafsir keeps lexical letters distinct (review 6)", () => {
   });
   it("alif waṣla still matches a plain alif (a writing convention, not a different letter)", () => {
     expect(findMentions(parseTafsir(`<p>${cp(ALEF, LAM, NOON)}</p>`), [cp(0x0671, LAM, SHADDA, NOON)])).toHaveLength(1);
+  });
+});
+
+describe("review 7: punctuation and term de-duplication", () => {
+  const MEEM = 0x0645;
+  const HAMZA = 0x0621;
+  const maaWater = cp(MEEM, FATHA, ALEF, HAMZA);
+  it("finds a word followed or wrapped by Arabic or Latin punctuation", () => {
+    const w = cp(MEEM, ALEF, HAMZA);
+    const html = `<p>${w}، x ${w}؟ y (${w}) z «${w}» ${w}. ${w}؛</p>`;
+    expect(findMentions(parseTafsir(html), [maaWater])).toHaveLength(6);
+  });
+  it("keeps strictly different words as separate search terms (ma' vs ma)", async () => {
+    const { uniqueTerms } = await import("@/lib/tafsir/parse");
+    const maa = cp(MEEM, ALEF);
+    expect(uniqueTerms([maaWater, maa, cp(MEEM, KASRA, ALEF, HAMZA)])).toEqual([maaWater, maa]);
   });
 });
