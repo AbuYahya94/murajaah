@@ -1,0 +1,144 @@
+import { describe, expect, it, vi } from "vitest";
+import { QfClient, QfError } from "@/lib/qf/client";
+import type { QfConfig } from "@/lib/qf/config";
+
+const PUBLIC: QfConfig = { mode: "public", contentBase: "https://api.example/v4" };
+const PRELIVE: QfConfig = { mode: "prelive", contentBase: "https://gw.example/content/api/v4", authBase: "https://auth.example", clientId: "cid", clientSecret: "secret" };
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+
+function setup(config: QfConfig, responder: (url: string, init?: RequestInit) => Response | Promise<Response>, extra = {}) {
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+  const sleeps: number[] = [];
+  let now = 1_000_000;
+  const client = new QfClient({
+    config,
+    fetch: async (url, init) => {
+      calls.push({ url, init });
+      return responder(url, init);
+    },
+    sleep: async (ms) => {
+      sleeps.push(ms);
+    },
+    now: () => now,
+    random: () => 1,
+    ...extra,
+  });
+  return { client, calls, sleeps, advance: (ms: number) => (now += ms) };
+}
+
+describe("QfClient (public endpoint)", () => {
+  it("builds the URL, sends no auth headers and passes Next cache hints", async () => {
+    const { client, calls } = setup(PUBLIC, () => json({ ok: 1 }));
+    await expect(client.get("/chapters", { language: "en", skip: undefined }, { revalidate: 60 })).resolves.toEqual({ ok: 1 });
+    expect(calls[0]!.url).toBe("https://api.example/v4/chapters?language=en");
+    const init = calls[0]!.init as RequestInit & { next?: { revalidate: number } };
+    expect(init.next).toEqual({ revalidate: 60 });
+    expect((init.headers as Record<string, string>)["x-auth-token"]).toBeUndefined();
+  });
+
+  it("retries 503 with exponential backoff, then succeeds", async () => {
+    let n = 0;
+    const { client, sleeps } = setup(PUBLIC, () => (++n < 3 ? json({}, 503) : json({ ok: 1 })));
+    await expect(client.get("/x")).resolves.toEqual({ ok: 1 });
+    expect(sleeps).toEqual([400, 800]);
+    expect(client.stats.retries).toBe(2);
+  });
+
+  it("honors Retry-After on 429", async () => {
+    let n = 0;
+    const { client, sleeps } = setup(PUBLIC, () => (++n === 1 ? json({}, 429, { "retry-after": "2" }) : json({ ok: 1 })));
+    await client.get("/x");
+    expect(sleeps).toEqual([2000]);
+  });
+
+  it("gives up after maxRetries with a typed error", async () => {
+    const { client, calls } = setup(PUBLIC, () => json({}, 429));
+    const err = (await client.get("/x").catch((e: unknown) => e)) as QfError;
+    expect(err).toBeInstanceOf(QfError);
+    expect(err.status).toBe(429);
+    expect(calls).toHaveLength(4);
+  });
+
+  it("does not retry other 4xx", async () => {
+    const { client, calls } = setup(PUBLIC, () => json({}, 404));
+    await expect(client.get("/x")).rejects.toMatchObject({ status: 404 });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("retries network errors", async () => {
+    let n = 0;
+    const { client } = setup(PUBLIC, () => {
+      if (++n === 1) throw new TypeError("fetch failed");
+      return json({ ok: 1 });
+    });
+    await expect(client.get("/x")).resolves.toEqual({ ok: 1 });
+  });
+
+  it("never exceeds the concurrency ceiling", async () => {
+    let active = 0;
+    let peak = 0;
+    const { client } = setup(
+      PUBLIC,
+      async () => {
+        active++;
+        peak = Math.max(peak, active);
+        await new Promise((r) => setTimeout(r, 5));
+        active--;
+        return json({ ok: 1 });
+      },
+      { concurrency: 2 },
+    );
+    await Promise.all(Array.from({ length: 8 }, (_, i) => client.get(`/x${i}`)));
+    expect(peak).toBe(2);
+  });
+});
+
+describe("QfClient (client credentials)", () => {
+  const responder = (tokens: string[]) => (url: string, init?: RequestInit) => {
+    if (url.endsWith("/oauth2/token")) {
+      return json({ access_token: tokens.shift() ?? "t-last", expires_in: 3600 });
+    }
+    const h = init?.headers as Record<string, string>;
+    return h["x-auth-token"] === "expired" ? json({}, 401) : json({ token: h["x-auth-token"], client: h["x-client-id"] });
+  };
+
+  it("fetches one token for concurrent requests and sends both headers", async () => {
+    const { client, calls } = setup(PRELIVE, responder(["t1"]));
+    const res = await Promise.all([client.get("/a"), client.get("/b"), client.get("/c")]);
+    expect(res).toEqual([
+      { token: "t1", client: "cid" },
+      { token: "t1", client: "cid" },
+      { token: "t1", client: "cid" },
+    ]);
+    const tokenCalls = calls.filter((c) => c.url.endsWith("/oauth2/token"));
+    expect(tokenCalls).toHaveLength(1);
+    expect(tokenCalls[0]!.url).toBe("https://auth.example/oauth2/token");
+    const init = tokenCalls[0]!.init!;
+    expect(init.body).toBe("grant_type=client_credentials&scope=content");
+    expect((init.headers as Record<string, string>).authorization).toBe(`Basic ${Buffer.from("cid:secret").toString("base64")}`);
+  });
+
+  it("reuses the token until 60 s before expiry, then refreshes", async () => {
+    const { client, advance } = setup(PRELIVE, responder(["t1", "t2"]));
+    expect(await client.get("/a")).toMatchObject({ token: "t1" });
+    advance(3_500_000);
+    expect(await client.get("/a")).toMatchObject({ token: "t1" });
+    advance(50_000);
+    expect(await client.get("/a")).toMatchObject({ token: "t2" });
+    expect(client.stats.tokenRequests).toBe(2);
+  });
+
+  it("refreshes once on 401 and retries", async () => {
+    const { client } = setup(PRELIVE, responder(["expired", "t2"]));
+    expect(await client.get("/a")).toMatchObject({ token: "t2" });
+  });
+
+  it("surfaces a failed token request", async () => {
+    const { client } = setup(PRELIVE, (url) => (url.endsWith("/oauth2/token") ? json({}, 400) : json({})));
+    await expect(client.get("/a")).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+vi.restoreAllMocks();

@@ -1,0 +1,68 @@
+/**
+ * Comparison-only normalization of Qur'anic words.
+ *
+ * The output is a matching key, never display text: it drops every vowel,
+ * Qur'anic annotation and stop mark, and folds letter variants (alif waṣla,
+ * hamza seats, tāʾ marbūṭa, alif maqṣūra) so that two spellings of the same
+ * word compare equal. The UI always shows the API's own words.
+ *
+ * Built from code points, not typed Arabic, so nothing depends on how an
+ * editor happened to order combining marks.
+ */
+
+const STRIP_RANGES: Array<[number, number]> = [
+  [0x0610, 0x061a], // Arabic signs above/below (honorifics, small high letters)
+  [0x064b, 0x065f], // ḥarakāt, tanwīn, shadda, sukūn, other marks
+  [0x0670, 0x0670], // superscript (dagger) alif
+  [0x06d6, 0x06ed], // Qur'anic annotation: pause marks, small letters, small mīm, etc.
+  [0x08d3, 0x08ff], // extended marks used by QPC Hafs (open tanwīn, etc.)
+  [0x0640, 0x0640], // tatweel
+  [0x200c, 0x200f], // zero-width joiners and direction marks
+];
+
+const ALEF = 0x0627;
+const YEH = 0x064a;
+const HEH = 0x0647;
+const WAW = 0x0648;
+
+const FOLD = new Map<number, number | null>([
+  [0x0671, ALEF], // alif waṣla
+  [0x0622, ALEF], // alif madda
+  [0x0623, ALEF], // hamza above alif
+  [0x0625, ALEF], // hamza below alif
+  [0x0672, ALEF],
+  [0x0673, ALEF],
+  [0x0649, YEH], // alif maqṣūra
+  [0x06cc, YEH], // Farsi yeh
+  [0x0626, YEH], // yeh with hamza
+  [0x0624, WAW], // waw with hamza
+  [0x0629, HEH], // tāʾ marbūṭa
+  [0x0621, null], // lone hamza: dropped
+]);
+
+function stripped(cp: number): boolean {
+  for (const [lo, hi] of STRIP_RANGES) if (cp >= lo && cp <= hi) return true;
+  return false;
+}
+
+/** Normalize one word to its comparison key. */
+export function normalizeWord(word: string): string {
+  let out = "";
+  for (const ch of word) {
+    const cp = ch.codePointAt(0)!;
+    if (stripped(cp)) continue;
+    if (FOLD.has(cp)) {
+      const to = FOLD.get(cp);
+      if (to != null) out += String.fromCodePoint(to);
+      continue;
+    }
+    // keep Arabic letters only; drop digits, spaces, punctuation
+    if ((cp >= 0x0620 && cp <= 0x064a) || (cp >= 0x066e && cp <= 0x06d3)) out += ch;
+  }
+  return out;
+}
+
+/** Normalize a list of words, dropping any that become empty. */
+export function normalizeWords(words: string[]): string[] {
+  return words.map(normalizeWord).filter((w) => w.length > 0);
+}

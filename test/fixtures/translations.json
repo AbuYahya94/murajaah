@@ -1,0 +1,8 @@
+{
+  "_note": "Synthetic fixture in the shape of GET /quran/translations/{id}?chapter_number=c.",
+  "translations": [
+    { "resource_id": 20, "text": "First line.<sup foot_note=1>1</sup>" },
+    { "resource_id": 20, "text": "Second &quot;quoted&quot; line &amp; more" }
+  ],
+  "meta": { "translation_name": "Example Translation", "author_name": "Example Author" }
+}

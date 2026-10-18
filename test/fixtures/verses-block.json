@@ -1,0 +1,25 @@
+{
+  "_note": "Synthetic fixture in the shape of GET /verses/by_chapter/{c}?words=true&word_fields=text_qpc_hafs. Placeholder tokens stand in for text: tests never contain Qur'anic text.",
+  "verses": [
+    {
+      "verse_number": 1,
+      "verse_key": "2:1",
+      "page_number": 2,
+      "words": [
+        { "position": 1, "char_type_name": "word", "text_qpc_hafs": "w2-1-1" },
+        { "position": 2, "char_type_name": "end", "text_qpc_hafs": "e1" }
+      ]
+    },
+    {
+      "verse_number": 2,
+      "verse_key": "2:2",
+      "page_number": 2,
+      "words": [
+        { "position": 1, "char_type_name": "word", "text_qpc_hafs": "w2-2-1" },
+        { "position": 2, "char_type_name": "word", "text_qpc_hafs": "w2-2-2" },
+        { "position": 3, "char_type_name": "end", "text_qpc_hafs": "e2" }
+      ]
+    }
+  ],
+  "pagination": { "per_page": 50, "current_page": 1, "next_page": 2, "total_pages": 6, "total_records": 286 }
+}
