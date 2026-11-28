@@ -7,7 +7,7 @@ A small Qur'an revision aid built on [Quran Foundation's Content APIs](https://a
 - **Understand and reflect** under each comparison: the tafsir of both āyāt, verbatim with attribution, with the differing words found in it (a text search, not interpretation); links to QuranReflect reflections; and a private note on the pair that returns in Review.
 - **Rehearse** a private list of āyāt and confusion pairs: text starts concealed, reveal it word by word, repeat the recitation. Stored in your browser.
 
-The demo is scoped to surahs 1–2, the dataset of QF's pre-live environment. Read [docs/REPORT.md](docs/REPORT.md) for the approach and measured numbers, [docs/DEPLOY.md](docs/DEPLOY.md) for hosting, and [docs/API-NOTES.md](docs/API-NOTES.md) for the API research and the credentials to request.
+The demo is scoped to surahs 1–2, the dataset of QF's pre-live environment. Read [docs/REPORT.md](docs/REPORT.md) for the approach and measured numbers, [docs/DEPLOY.md](docs/DEPLOY.md) for hosting, and [docs/API-NOTES.md](docs/API-NOTES.md) for the API research and how to get credentials.
 
 An [Inheriting Islam](https://inheritingislam.com) project · Built by Hamza Abdul-Tawwaab. Not an official Quran.com or Quran Foundation product.
 
@@ -26,7 +26,7 @@ pnpm dev                      # http://localhost:3000
 pnpm build && pnpm start
 ```
 
-Deploying to Cloudflare Workers (OpenNext, Workers KV): see [docs/DEPLOY.md](docs/DEPLOY.md) (`pnpm cf:setup`, `pnpm cf:secret`, `pnpm cf:deploy`; nothing has been deployed). Local Workers runtime: `pnpm cf:preview`.
+Deploying to Cloudflare Workers (OpenNext, Workers KV): see [docs/DEPLOY.md](docs/DEPLOY.md) (`pnpm cf:setup`, `pnpm cf:secret`, `pnpm cf:deploy`). It is live at [murajaah.inheritingislam.com](https://murajaah.inheritingislam.com). Local Workers runtime: `pnpm cf:preview`.
 
 With no environment variables, the app uses the credential-free public endpoint (`api.quran.com/api/v4`), which has the same routes and response shapes. To use Quran Foundation's Content API, create a **Backend/server app** in the [Developer Console](https://dev-console.quran.foundation/projects/new) and add these lines to `.env.local`:
 
@@ -42,7 +42,7 @@ QF_ENV=prelive            # or production, once approved
 | Command | What it does |
 |---|---|
 | `pnpm lint` / `pnpm typecheck` | ESLint (next/core-web-vitals + TypeScript), strict `tsc` |
-| `pnpm test` | 153 unit tests (Vitest): exact comparison, API client incl. shared throttling cooldown, age-limited cache with sweep, audio controller, review list, privacy-policy and report checks, glyph coverage; synthetic fixtures, no network |
+| `pnpm test` | 157 unit tests (Vitest): exact comparison, API client incl. shared throttling cooldown, age-limited cache with sweep, audio controller, review list, privacy-policy and report checks, glyph coverage; synthetic fixtures, no network |
 | `pnpm e2e` | Builds and runs the production app in pre-live mode against a local stand-in gateway, then drives it in headless Chrome (43 checks, including a fail-closed outage and browser copies aged past the limit) |
 | `pnpm e2e:cf` | The same e2e on the Cloudflare build, served by `wrangler dev` (workerd, local KV) |
 | `pnpm e2e:real` | 9 checks on the Cloudflare build against Quran Foundation's REAL pre-live API (needs `QF_CLIENT_SECRET` in the environment; see the script header) |

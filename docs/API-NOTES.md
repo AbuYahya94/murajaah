@@ -21,7 +21,7 @@ Sources: [Content APIs quickstart](https://api-docs.quran.foundation/docs/quicks
 - **How long.** Pre-live credentials are issued when you create the app. The docs give **no timeline** for production approval.
 - **Pre-live limits.** The pre-live content dataset holds **only Al-Fātiḥah (1) and Al-Baqarah (2)**. That is why this demo is scoped to those two surahs, and why it behaves the same with or without credentials.
 
-### What Hamza needs to do
+### Getting credentials
 
 1. Sign in at <https://dev-console.quran.foundation/projects/new> and create a **Backend/server app** called "Murājaʿah".
 2. Save the one-time `client_secret` when it is shown.
@@ -83,8 +83,8 @@ Read from <https://api-docs.quran.foundation/legal/developer-privacy/> on 18 Oct
 
 Statuses:
 - **Met**: the policy says it, and the app does it.
-- **Deploy**: needs a fact that exists only once the app is hosted. It is left as a visible `[placeholder]`, never invented.
-- **Confirm**: a commitment Hamza must confirm he keeps.
+- **Deploy**: needs a fact about the hosting setup. It is left as a visible `[placeholder]`, never invented.
+- **Confirm**: an operational commitment the maintainer keeps; it can't be checked from the code.
 - **N/A**: does not apply, with the reason stated in the policy.
 
 | Checklist item | Status |
@@ -98,7 +98,7 @@ Statuses:
 | Sub-processors named, with privacy links | Met: Cloudflare (hosting, Workers KV, logs) with cloudflare.com/privacypolicy; QF with quran.com/privacy |
 | Data-protection agreements with sub-processors | **Confirm**: Cloudflare's customer terms and data processing addendum for this account |
 | TLS, encryption at rest, access controls, secret rotation | TLS: Met (HTTPS). At-rest encryption of Cloudflare logs and KV: **Confirm** (left in brackets). Access and MFA: **Confirm**. Rotation every 90 days: **Confirm** |
-| Incident response under 24 hours; Security Rule 6.9 referenced | Referenced. **Confirm** (the rule text itself was not available to me) |
+| Incident response under 24 hours; Security Rule 6.9 referenced | Referenced. **Confirm** (the rule text itself is not public) |
 | OAuth revocation explained, with link to the endpoint | N/A (no user OAuth). Explained, and QF's revocation docs linked |
 | "Delete My Data" in the app | Met. Button on `/privacy` clears everything the app stored in the browser |
 | Right to access and correct | Met (the Review page) |
@@ -120,10 +120,10 @@ Statuses:
   - English: 169 Ibn Kathir (Abridged), 168 Ma'arif al-Qur'an, 817 Tazkirul Quran.
   - Arabic: 91 al-Sa'di, 16 al-Muyassar, 14 Ibn Kathir, 15 al-Tabari, 90 al-Qurtubi, 93 al-Wasit, 94 al-Baghawi.
   - Others in Bengali, Urdu, Russian and Kurdish.
-- The app offers 169 (default), 91, 16 and 14, but only those the API lists. Whether pre-live serves the same set is not yet verified (no credentials).
+- The app offers 169 (default), 91, 16 and 14, but only those the API lists. Pre-live serves tafsir; `pnpm e2e:real` checks it.
 - **HTML handling.** English passages use `<h2>`, `<p>` and `<div class="arabic uthmani">` (Arabic quotations). Arabic passages use `<p>` with `<span class="arabic qpc-hafs">` for Qur'anic quotes. `lib/tafsir/parse.ts` turns this into plain-text runs and never injects HTML.
 
-**QuranReflect: not added.** The Content API spec lists `GET /quran-reflect/v1/posts/feed`. It can filter by āyah (`filter[references][0][chapterId|from|to]`, `filter[postTypeIds]=1` for reflections, `filter[verifiedOnly]`), and `GET /quran-reflect/v1/posts/{id}`. QF's docs say these need the `post.read` scope. That scope is approved per client and is listed among the user scopes. Whether a client-credentials token can carry it could not be verified without credentials. As instructed (no OAuth), the app links out instead:
+**QuranReflect: not added.** The Content API spec lists `GET /quran-reflect/v1/posts/feed`. It can filter by āyah (`filter[references][0][chapterId|from|to]`, `filter[postTypeIds]=1` for reflections, `filter[verifiedOnly]`), and `GET /quran-reflect/v1/posts/{id}`. QF's docs say these need the `post.read` scope. That scope is approved per client and is listed among the user scopes. Whether a client-credentials token can carry it is unconfirmed. The app has no OAuth, so it links out instead:
 - `https://quran.com/{chapter}/{verse}/reflections` was checked: it redirects to `/al-baqarah/48/reflections`, which shows the āyah's QuranReflect reflections.
 - `quranreflect.com/{c}/{v}` also works, but redirected to the Arabic interface from this network.
 

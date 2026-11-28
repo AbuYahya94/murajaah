@@ -11,9 +11,8 @@
     "binding": "ASSETS"
   },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "murajaah" }],
-  // Age-limited content cache (lib/kv-cache.ts). Create it with `pnpm cf:setup`
-  // and paste the returned id here. Local `wrangler dev` simulates KV, so the
-  // placeholder works for local runs.
+  // Age-limited content cache (lib/kv-cache.ts), created with `pnpm cf:setup`.
+  // Local `wrangler dev` simulates KV.
   "kv_namespaces": [{ "binding": "CONTENT_CACHE", "id": "38c31ccef656461f9965b9346503b0ed" }],
   // Required at deploy; locally `wrangler dev` reads it from the process
   // environment (never from a file in the repo).

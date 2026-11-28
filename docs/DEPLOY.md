@@ -1,8 +1,6 @@
 # Deploying Murājaʿah to Cloudflare Workers
 
-Target: **https://murajaah.inheritingislam.com**, on the Cloudflare account that hosts inheritingislam.com.
-
-Nothing has been deployed, and no remote resource (Worker, KV namespace, secret or route) has been created. Everything is prepared so the commands below work once Hamza approves.
+Live at **https://murajaah.inheritingislam.com**, a Worker on the Cloudflare account that holds the inheritingislam.com zone.
 
 ## How it runs
 
@@ -19,7 +17,7 @@ Nothing has been deployed, and no remote resource (Worker, KV namespace, secret 
 - **No ISR.** No incremental cache or R2 is used: content pages render per request.
 - **Logs.** Workers Logs are on for errors only (`invocation_logs: false`), so request URLs, which contain verse references, are not logged per request.
 
-## Measured locally (`wrangler dev`: workerd and local KV, on this Mac)
+## Measured locally (`wrangler dev`: workerd and local KV)
 
 | | Value | Workers limit |
 |---|---|---|
@@ -33,20 +31,17 @@ Local `wrangler dev` cannot report billed CPU time. After deploying, read real C
 
 **Plan.** The cold Al-Baqarah page needs well over 10 ms of CPU, so this app needs the **Workers Paid** plan. `wrangler.jsonc` caps CPU at 5,000 ms per request (`limits.cpu_ms`); that setting only applies on Paid.
 
-I could not confirm the plan from here. `wrangler whoami` shows two accounts, "Inheritingislam@gmail.com's Account" (`40ae343a…`) and "[email removed]'s Account" (`b0fac09c…`), but neither the zone owner nor the plan is visible to it. Check in the dashboard which account holds the inheritingislam.com zone and that it is on Workers Paid.
+## Deploy
 
-## What Hamza does (about 10 minutes)
-
-Run these from the repo:
+Run these from the repo. Steps 0 to 2 are one-time setup and are already done for the live Worker; a routine deploy is `pnpm cf:deploy`.
 
 ```bash
 pnpm install
 
-# 0. Pick the account that owns the inheritingislam.com zone (dashboard → Overview → Account ID).
+# 0. Use the account that owns the inheritingislam.com zone (dashboard → Overview → Account ID).
 export CLOUDFLARE_ACCOUNT_ID=<that account id>
 
-# 1. Create the KV namespace (once), then paste the printed id into wrangler.jsonc
-#    ("kv_namespaces" → "id", replacing REPLACE_WITH_KV_NAMESPACE_ID).
+# 1. Create the KV namespace (once) and put its id in wrangler.jsonc ("kv_namespaces" → "id").
 pnpm cf:setup
 
 # 2. Store the client secret (once). It is piped from the macOS Keychain, so it never touches a file or the screen.
@@ -62,7 +57,7 @@ pnpm cf:deploy
 ## Checks before and after deploying
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm test     # 153 unit tests
+pnpm lint && pnpm typecheck && pnpm test     # 157 unit tests
 pnpm e2e:cf                                   # 43 checks on wrangler dev against the stand-in gateway
 QF_CLIENT_SECRET="$(security find-generic-password -s quran-foundation-murajaah -a client-secret -w)" pnpm e2e:real
                                               # 9 checks on wrangler dev against the REAL pre-live API
@@ -73,10 +68,15 @@ After deploying:
 - watch errors with `pnpm exec wrangler tail murajaah`;
 - check CPU time in the dashboard metrics.
 
-## Still to fill in
+## Edge settings
 
-- **Privacy policy (`/privacy`).** Two facts stay in brackets: the postal address, and the details that need Cloudflare account confirmation (its own edge-log retention, encryption at rest, the DPA).
-- **Security commitments** Hamza must confirm: MFA, the secret-rotation schedule (rotate the QF secret every 90 days with step 2), and Security Rule 6.9.
+- **HTTPS.** A zone redirect rule sends `http://murajaah.inheritingislam.com/*` to HTTPS with a 301, scoped to this hostname only.
+- **Security headers** (`next.config.ts`): HSTS, `frame-ancestors 'none'` and `X-Frame-Options: DENY`, `nosniff`, a strict referrer policy and a locked-down permissions policy.
+
+## Operations
+
+- **Secret rotation.** Rotate the QF client secret at least every 90 days (step 2 with the new value), as the privacy policy promises.
+- **Accounts.** MFA on the Cloudflare and Quran Foundation accounts.
 
 ## Fallback: a single Node process
 

@@ -85,7 +85,7 @@ Browser ── HTML rendered per request (~150 KB JS) ──▶ Next.js 16 App R
 
 ## Hosting
 
-The app is prepared for Cloudflare Workers through OpenNext; nothing is deployed yet (see `docs/DEPLOY.md`).
+The app runs on Cloudflare Workers through OpenNext at https://murajaah.inheritingislam.com (see `docs/DEPLOY.md`).
 
 - **Content cache.** On Workers it lives in Workers KV with the same guarantees as in Node. Each entry carries its acquisition time; it is never served past 6 days, and KV's TTL deletes it by then, which replaces the sweep timer. Single-flight is per isolate; de-duplication across isolates is best-effort.
 - **Throttling.** The QF cooldown is shared through KV.
@@ -193,8 +193,7 @@ Fixed after reviews of the brand and reflection work (each with a test that fail
 Still open, by design or until deployment:
 - **Discovery scope.** Look-alike discovery is same-surah and whole-āyah only. Cross-surah look-alikes and short embedded phrases are not found.
 - **Pre-live verified.** The real QF pre-live service has now been tested with real credentials (`pnpm e2e:real`, 9/9), including tafsir.
-- **Deploy placeholders.** The privacy policy still holds visible `[placeholders]`: hosting provider and its privacy link, log retention, hosting region, postal address.
-- **Commitments to confirm.** MFA on the accounts, the secret-rotation schedule and adherence to Security Rule 6.9 are commitments Hamza must confirm.
+- **Operational commitments.** MFA on the accounts, the 90-day secret rotation and Security Rule 6.9 are kept outside the code (see `docs/DEPLOY.md`).
 - **Not reviewed.** The example pairs have not been checked by a second ḥāfiẓ or a teacher.
 - **Reflections link out.** QuranReflect reflections are links, not shown in the app: the feed needs a `post.read` token, and adding OAuth was out of scope. Tafsir availability in pre-live is unverified.
 
@@ -207,7 +206,7 @@ Still open, by design or until deployment:
 
 ## Testing
 
-- **Unit.** 153 Vitest tests:
+- **Unit.** 157 Vitest tests:
   - the comparison: exact positions on the 2:48/2:123 shape, symmetry, vowel-only, presentational marks, a single move, additions against substitutions, moved with vowels, folded letter differences;
   - the API client: retries, `Retry-After` within and beyond the cap, token-endpoint retries, the shared cooldown, single-flight token, 401 recovery;
   - the content cache: fresh, stale, expired, shared refresh, failed refresh up to the limit, purge on read and on a timer, LRU;
@@ -234,14 +233,12 @@ Still open, by design or until deployment:
 
 ## Limits
 
-- **Real pre-live not yet tested.** I had no credentials. The credentialed path was exercised against the stand-in, not QF's pre-live itself.
 - **Look-alike scope.** Suggestions only look inside one surah, and compare whole āyāt. Cross-surah look-alikes and short embedded phrases would need a stored index; I'd first ask QF whether a key-and-position index counts as "Derived Materials".
 - **Not reviewed.** The example pairs and labels have not been checked by a second ḥāfiẓ or a teacher.
-- **Per-process cache.** Each server instance fetches its own copy.
+- **Cache de-duplication.** On Workers, single-flight is per isolate and KV is eventually consistent, so two isolates can fetch the same item once each.
 
 ## Next
 
-- Get pre-live credentials and run `pnpm e2e` against the real service.
 - Request production access and widen `QF_CHAPTERS`.
 - Add word-timed highlighting from the recitation segments.
 - With approved scopes, offer "Sign in with Quran.com" so the review list can follow the user.
